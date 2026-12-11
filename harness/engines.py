@@ -22,7 +22,7 @@ import tomllib
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
-from common import CONFIGS, load_local, pids_on_port, sanitize, server_pids, wait_http_ok, work_dir  # noqa: E402
+from common import CONFIGS, get_json, load_local, pids_on_port, sanitize, server_pids, wait_http_ok, work_dir  # noqa: E402
 
 
 def registry() -> dict:
@@ -58,6 +58,10 @@ def resolve(name: str) -> dict:
     cfg["argv"] = [cfg["key"] if a == "@KEY" else fill(a) for a in cfg["argv"]]
     if "version_cmd" in cfg:
         cfg["version_cmd"] = [fill(a) for a in cfg["version_cmd"]]
+    cfg["env"] = {k: fill(str(v)) for k, v in (cfg.get("env") or {}).items()}
+    mid = state / "model_id"
+    if cfg["model_id"] == "auto" and mid.exists():
+        cfg["model_id"] = mid.read_text().strip()
     cfg["base"] = f"http://127.0.0.1:{cfg['port']}"
     cfg["state_dir"] = state
     cfg["key_file"] = key_file
@@ -69,7 +73,8 @@ def resolve(name: str) -> dict:
 
 def engine_version(cfg) -> str:
     try:
-        out = subprocess.run(cfg["version_cmd"], capture_output=True, text=True, timeout=60)
+        out = subprocess.run(cfg["version_cmd"], capture_output=True, text=True, timeout=60,
+                             env={**os.environ, **cfg.get("env", {})})
         return sanitize((out.stdout + out.stderr).strip())[:400]
     except Exception as e:  # noqa: BLE001
         return f"unknown ({e!r})"
@@ -78,6 +83,36 @@ def engine_version(cfg) -> str:
 def _setup(cfg):
     """Engine-specific one-time preparation inside the isolated work dir (never in $HOME)."""
     kind = cfg.get("setup")
+    if kind == "tokspur":
+        env = {**os.environ, **cfg["env"]}
+        tok, state_root = cfg["argv"][0], cfg["argv"][cfg["argv"].index("--state-root") + 1]
+        base = [tok, "--model", "qwen4", "--state-root", state_root]
+        Path(state_root).mkdir(parents=True, exist_ok=True)
+        if not (Path(state_root) / ".adopted-q4k").exists():   # verify the HF-cache files in place (no copy)
+            r = subprocess.run(base + ["adopt", "--target", os.path.expanduser(cfg["vars"]["Q4K_GGUF_DIR"]),
+                                       "--dflash2-dir", os.path.expanduser(cfg["vars"]["TOKSPUR_DRAFT_DIR"])],
+                               capture_output=True, text=True, env=env, timeout=3600)
+            (cfg["state_dir"] / "adopt.log").write_text(r.stdout + r.stderr)
+            if r.returncode != 0:
+                raise SystemExit(f"tokspur adopt failed: {sanitize(r.stderr[-400:])}")
+            (Path(state_root) / ".adopted-q4k").write_text(time.strftime("%FT%T"))
+        subprocess.run(base + ["configure", "--port", str(cfg["port"])], capture_output=True, text=True, env=env, timeout=120)
+        k = subprocess.run(base + ["key"], capture_output=True, text=True, env=env, timeout=60).stdout.strip().splitlines()
+        if k:
+            cfg["key"] = k[-1].strip()
+            cfg["key_file"].write_text(cfg["key"] + "\n")
+        return
+    if kind == "omlx_dflash2_mlx4":
+        models = Path(cfg["vars"]["WORK"]) / "omlx" / "models4"
+        models.mkdir(parents=True, exist_ok=True)
+        link = models / cfg["model_id"]
+        if not link.exists():
+            link.symlink_to(os.path.expanduser(cfg["vars"]["MLX4_DIR"]))
+        base = Path(cfg["argv"][cfg["argv"].index("--base-path") + 1])
+        base.mkdir(parents=True, exist_ok=True)
+        (base / "model_settings.json").write_text(json.dumps({"version": 3, "models": {cfg["model_id"]: {
+            "dflash_enabled": True, "dflash_draft_model": os.path.expanduser(cfg["vars"]["RADIXARK_DRAFT_DIR"])}}}, indent=2))
+        return
     if kind in ("omlx_dflash2", "omlx_nospec"):
         models = Path(cfg["vars"]["WORK"]) / "omlx" / "models"
         models.mkdir(parents=True, exist_ok=True)
@@ -103,6 +138,7 @@ def start(name: str, timeout: int = 1800) -> dict:
     _setup(cfg)
     env = dict(os.environ)
     env.update({"HF_HUB_OFFLINE": "1", "HF_HUB_DISABLE_TELEMETRY": "1", "TOKSPUR_ANALYTICS": "0"})
+    env.update(cfg.get("env", {}))
     if cfg.get("key_env"):
         env[cfg["key_env"]] = cfg["key"]
     t0 = time.time()
@@ -119,6 +155,13 @@ def start(name: str, timeout: int = 1800) -> dict:
     if p.poll() is not None:
         raise SystemExit(f"{name}: launcher exited with {p.returncode}")
     load_s = round(time.time() - t0, 2)
+    if registry()["engines"][name].get("model_id", "") == "auto":
+        try:
+            ids = [m.get("id") for m in get_json(cfg["base"] + "/v1/models", cfg["key"]).get("data", [])]
+            if ids:
+                (cfg["state_dir"] / "model_id").write_text(ids[0])
+        except Exception:  # noqa: BLE001
+            pass
     return {"config": name, "pid": p.pid, "port": cfg["port"], "base": cfg["base"], "load_s": load_s}
 
 

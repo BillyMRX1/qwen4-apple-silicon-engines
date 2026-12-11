@@ -197,3 +197,138 @@ argv = ["{LLAMA_UP_BIN}", "--host", "127.0.0.1", "--port", "{PORT}", "--model", 
         "--model-draft", "{INCOAI_DRAFT_GGUF}", "--spec-type", "draft-dflash2", "--spec-draft-n-max", "7",
         "--spec-draft-sampling", "probabilistic",
         "--mmproj", "{MMPROJ}", "--image-max-tokens", "2048", "--api-key-file", "{KEY_FILE}"]
+
+# ---------------------------------------------------------------- test-only: teardown/restore verification
+
+[engines.dummy]
+track = "test"
+engine = "dummy"
+label = "stand-in HTTP engine (no model) for session teardown tests"
+version_cmd = ["python3", "-c", "print('dummy 1')"]
+port = 18699
+health = "/health"
+argv = ["python3", "{V2_DIR}/harness/dummy_engine.py", "{PORT}"]
+
+# ---------------------------------------------------------------- Track X: maximum experimental speed (4-bit class)
+# Same-file group: ggml-org/Qwen4-35B-A3B-GGUF @ a13293c9 "Q4_K" (3 shards, 32.9 GB) for Tokspur, Splash and llama.cpp.
+# Other 4-bit formats (MLX affine 4-bit g64, Mirai-M) are different weights and are labelled as such.
+
+[engines.tokspur-q4k-dflash2]
+track = "X"
+engine = "Tokspur"
+label = "Tokspur 0.8.0, ggml-org Q4_K + tokspur DFlash2 drafter, full draft vocabulary (the 392 tok/s configuration)"
+version_cmd = ["{TOKSPUR_BIN}", "--version"]
+port = 18660
+health = "/health"
+health_auth = true
+model_id = "tokspur"
+ctx = 131072
+setup = "tokspur"
+env = { TOKSPUR_ANALYTICS = "0", TOKSPUR_HOME = "{WORK}/tokspur-home" }
+argv = ["{TOKSPUR_BIN}", "--model", "qwen4", "--state-root", "{WORK}/tokspur-state", "serve", "--drafter", "dflash2",
+        "--dflash2-vocab-slice", "0", "--context-length", "{CTX}", "--port", "{PORT}", "--telemetry-stdout"]
+
+[engines.tokspur-q4k-speed]
+track = "X"
+engine = "Tokspur"
+label = "Tokspur 0.8.0, ggml-org Q4_K, --speed-preset (DFlash2, 98K draft vocabulary, shared prefix cache: the 405 tok/s configuration)"
+version_cmd = ["{TOKSPUR_BIN}", "--version"]
+port = 18661
+health = "/health"
+health_auth = true
+model_id = "tokspur"
+ctx = 131072
+setup = "tokspur"
+env = { TOKSPUR_ANALYTICS = "0", TOKSPUR_HOME = "{WORK}/tokspur-home" }
+argv = ["{TOKSPUR_BIN}", "--model", "qwen4", "--state-root", "{WORK}/tokspur-state", "serve", "--speed-preset",
+        "--context-length", "{CTX}", "--port", "{PORT}", "--telemetry-stdout"]
+
+[engines.tokspur-q4k-direct]
+track = "X"
+engine = "Tokspur"
+label = "Tokspur 0.8.0, ggml-org Q4_K, drafter off (its 'direct mode' baseline)"
+version_cmd = ["{TOKSPUR_BIN}", "--version"]
+port = 18662
+health = "/health"
+health_auth = true
+model_id = "tokspur"
+ctx = 131072
+setup = "tokspur"
+env = { TOKSPUR_ANALYTICS = "0", TOKSPUR_HOME = "{WORK}/tokspur-home" }
+argv = ["{TOKSPUR_BIN}", "--model", "qwen4", "--state-root", "{WORK}/tokspur-state", "serve", "--drafter", "off",
+        "--context-length", "{CTX}", "--port", "{PORT}", "--telemetry-stdout"]
+
+[engines.splash-q4k-incoai]
+track = "X"
+engine = "Splash"
+label = "Splash 1.8.0, ggml-org Q4_K (same file as Tokspur) + DFlash2 (incoai), int8 KV"
+version_cmd = ["{SPLASH_BIN}", "--version"]
+port = 18663
+health = "/ready"
+key_env = "SPLASH_API_KEY"
+argv = ["{SPLASH_BIN}", "serve", "--model", "ggml-org/Qwen4-35B-A3B-GGUF", "--model-dir", "{Q4K_GGUF_DIR}",
+        "--draft-model", "{INCOAI_DRAFT_DIR}", "--offline", "--host", "127.0.0.1", "--port", "{PORT}", "--no-webui",
+        "--max-context", "{CTX}", "--kv-format", "int8", "--max-concurrent-requests", "2", "--idle-release", "off",
+        "--served-model-name", "qwen4", "--announce-served-name"]
+
+[engines.llama-up-q4k-mtp]
+track = "X"
+engine = "llama.cpp"
+label = "llama.cpp b13170, ggml-org Q4_K (same file as Tokspur) + MTP (n_max 3)"
+version_cmd = ["{LLAMA_UP_BIN}", "--version"]
+port = 18664
+health = "/health"
+argv = ["{LLAMA_UP_BIN}", "--host", "127.0.0.1", "--port", "{PORT}", "--model", "{Q4K_GGUF_FIRST}",
+        "--alias", "qwen4", "--ctx-size", "{CTX}", "--parallel", "2", "--kv-unified",
+        "--cache-type-k", "q8_0", "--cache-type-v", "q8_0", "--cache-ram", "24576", "--flash-attn", "on", "--fit", "off", "--n-gpu-layers", "99",
+        "--no-context-shift", "--jinja", "--reasoning", "on", "--reasoning-effort", "high", "--metrics", "--log-colors", "off",
+        "--spec-type", "draft-mtp", "--model-draft", "{MTP_GGUF}", "--spec-draft-n-max", "3",
+        "--cache-type-k-draft", "q8_0", "--cache-type-v-draft", "q8_0", "--api-key-file", "{KEY_FILE}"]
+
+[engines.llama-up-q4k-nospec]
+track = "X"
+engine = "llama.cpp"
+label = "llama.cpp b13170, ggml-org Q4_K, no speculation"
+version_cmd = ["{LLAMA_UP_BIN}", "--version"]
+port = 18665
+health = "/health"
+argv = ["{LLAMA_UP_BIN}", "--host", "127.0.0.1", "--port", "{PORT}", "--model", "{Q4K_GGUF_FIRST}",
+        "--alias", "qwen4", "--ctx-size", "{CTX}", "--parallel", "2", "--kv-unified",
+        "--cache-type-k", "q8_0", "--cache-type-v", "q8_0", "--cache-ram", "24576", "--flash-attn", "on", "--fit", "off", "--n-gpu-layers", "99",
+        "--no-context-shift", "--jinja", "--reasoning", "on", "--reasoning-effort", "high", "--metrics", "--log-colors", "off",
+        "--api-key-file", "{KEY_FILE}"]
+
+[engines.mometal-mlx4-dflash2]
+track = "X"
+engine = "mometal"
+label = "mometal 1d0bf89, mlx-community 4-bit (affine g64) + RadixArk DFlash2, KV8, no loop"
+version_cmd = ["{MOMETAL_BIN}", "--version"]
+port = 18666
+health = "/health"
+model_id = "auto"
+key_env = "MOMETAL_API_KEY"
+argv = ["{MOMETAL_BIN}", "serve", "{MLX4_DIR}", "--no-loop", "--dflash", "{RADIXARK_DRAFT_DIR}", "--kv-bits", "8",
+        "--port", "{PORT}", "--host", "127.0.0.1"]
+
+[engines.omlx-mlx4-dflash2]
+track = "X"
+engine = "oMLX"
+label = "oMLX 0.8.6rc1, mlx-community 4-bit (affine g64) + DFlash2 (RadixArk)"
+version_cmd = ["{OMLX_BIN}", "--version"]
+port = 18667
+health = "/health"
+health_auth = true
+model_id = "Qwen4-35B-A3B-4bit"
+argv = ["{OMLX_BIN}", "serve", "--model-dir", "{WORK}/omlx/models4", "--base-path", "{WORK}/omlx/base-mlx4-dflash2",
+        "--host", "127.0.0.1", "--port", "{PORT}", "--max-concurrent-requests", "2", "--api-key", "@KEY", "--headless"]
+setup = "omlx_dflash2_mlx4"
+
+[engines.uzu-mirai-m]
+track = "X"
+engine = "uzu"
+label = "uzu/mirai 0.7.13, trymirai Qwen4-35B-A3B-M (Mirai quantization) + speculative decoding (engine default)"
+version_cmd = ["{MIRAI_BIN}", "--version"]
+port = 18668
+health = "/v1/models"
+model_id = "auto"
+argv = ["{MIRAI_BIN}", "server", "--model", "{MIRAI_M_DIR}", "--port", "{PORT}", "--host", "127.0.0.1", "--measure-energy"]

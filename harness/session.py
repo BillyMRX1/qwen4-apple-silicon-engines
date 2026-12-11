@@ -13,7 +13,9 @@ from __future__ import annotations
 
 import argparse
 import json
+import os
 import shlex
+import signal
 import subprocess
 import sys
 import time
@@ -75,7 +77,29 @@ def restore_production(prod: dict):
     return bool(pids_on_port(prod["port"]))
 
 
+def _raise_exit(signum, frame):
+    raise SystemExit(f"interrupted by signal {signum}")   # runs the finally-block teardown + restore
+
+
+def state_file() -> Path:
+    d = work_dir() / "sessions"
+    d.mkdir(parents=True, exist_ok=True)
+    return d / "ACTIVE.json"
+
+
+def recover_stale():
+    """A previous session died without restoring production: run the guardian's recovery synchronously."""
+    sf = state_file()
+    if sf.exists():
+        print("found stale session state; recovering production first", flush=True)
+        r = subprocess.run([sys.executable, str(HERE / "guardian.py"), str(sf), "--recover"], stdin=subprocess.DEVNULL)
+        if sf.exists():
+            raise SystemExit("stale session state could not be recovered; refusing to start")
+
+
 def main():
+    for sig in (signal.SIGTERM, signal.SIGHUP):
+        signal.signal(sig, _raise_exit)
     ap = argparse.ArgumentParser()
     ap.add_argument("config")
     ap.add_argument("--perf", default=None, help="arguments for harness/perf.py")
@@ -86,14 +110,32 @@ def main():
     a = ap.parse_args()
     prod = {} if a.no_production else load_local().get("production", {})
     log = {"config": a.config, "started": time.strftime("%FT%T%z"), "mem_before": memory_snapshot()}
+    recover_stale()
     preflight(prod)
-    stopped = stop_production(prod)
+    sf = state_file()
+    st = {"session_pid": os.getpid(), "config": a.config, "engine_port": cfg_port(a.config), "production": prod,
+          "started": log["started"]}
+    if prod.get("stop"):
+        # state first, guardian second, production stop third: a crash at any point is recoverable
+        sf.write_text(json.dumps(st))
+        subprocess.Popen([sys.executable, str(HERE / "guardian.py"), str(sf)], stdin=subprocess.DEVNULL,
+                         stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, start_new_session=True)
+    try:
+        stopped = stop_production(prod)
+    except BaseException:
+        if prod.get("stop"):
+            restore_production(prod)
+            sf.unlink(missing_ok=True)
+        raise
     log["production_stopped"] = stopped
     try:
         time.sleep(3)
         log["mem_engine_start"] = memory_snapshot()
         info = start(a.config)
         log["engine"] = info
+        if sf.exists():
+            st["engine_pgid"] = info["pid"]
+            sf.write_text(json.dumps(st))
         print("engine up:", json.dumps(info), flush=True)
         if a.perf:
             r = subprocess.run([sys.executable, str(HERE / "perf.py"), a.config, *shlex.split(a.perf)],
@@ -117,8 +159,11 @@ def main():
                 print("WARNING: engine port still busy after stop", flush=True)
         except Exception as e:  # noqa: BLE001
             log["post_stop_check_error"] = repr(e)
-        if stopped:
+        if prod.get("stop"):
+            # restore unconditionally when this session manages production (also if it was already idle-stopped)
             log["production_restored"] = restore_production(prod)
+            if log["production_restored"]:
+                sf.unlink(missing_ok=True)   # tells the guardian everything is back; it exits
         log["ended"] = time.strftime("%FT%T%z")
         d = work_dir() / "sessions"
         d.mkdir(parents=True, exist_ok=True)
