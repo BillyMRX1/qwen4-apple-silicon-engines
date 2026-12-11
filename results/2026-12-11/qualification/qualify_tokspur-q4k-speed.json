@@ -1,0 +1,71 @@
+{
+ "config": "tokspur-q4k-speed",
+ "engine": "Tokspur",
+ "version": "0.8.0",
+ "checks": {
+  "models": {
+   "ok": true,
+   "ids": [
+    "tokspur"
+   ]
+  },
+  "auth_enforced": {
+   "ok": true,
+   "status": 401
+  },
+  "chat_no_think": {
+   "ok": true,
+   "content": "391",
+   "reasoning_chars": 0,
+   "deltas": 3,
+   "ttft_s": 0.4069416248239577,
+   "error": null
+  },
+  "chat_think_low": {
+   "ok": true,
+   "content": "391",
+   "reasoning_chars": 12,
+   "deltas": 14,
+   "ttft_s": 0.10760074993595481,
+   "error": null
+  },
+  "streaming": {
+   "ok": true
+  },
+  "reasoning_switch": {
+   "ok": true,
+   "note": "reasoning chars low vs none"
+  },
+  "tool_call": {
+   "ok": true,
+   "calls": [
+    {
+     "id": "chatcmpl-8b87a02ec0d3b7602cb26b4170266993_call_0",
+     "type": "function",
+     "function": {
+      "name": "read_file",
+      "arguments": "{\"path\":\"config/app.yaml\"}"
+     }
+    }
+   ],
+   "error": null
+  },
+  "tool_roundtrip": {
+   "ok": true,
+   "content": "The port is **8443** (set under `server.port`).",
+   "error": null
+  },
+  "indonesian": {
+   "ok": true,
+   "content": "128 \u2212 16 = **112**.\n\nAngkanya: **112** (seratus dua belas).",
+   "error": null
+  },
+  "japanese": {
+   "ok": true,
+   "content": "128\u304b\u308916\u3092\u5f15\u304f\u3068**112**\u3067\u3059\u3002\n\n\u8a08\u7b97\uff1a128 \u2212 16 = 112",
+   "error": null
+  }
+ },
+ "qualified": true,
+ "time": "2026-12-11T18:56:59+0900"
+}

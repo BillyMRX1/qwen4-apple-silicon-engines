@@ -1,0 +1,16 @@
+config A,config B,identical
+llama-up-dflash2-incoai,llama-up-dflash2-incoai-prob,7/7
+llama-up-dflash2-incoai,llama-up-dflash2-radixark,7/7
+llama-up-dflash2-incoai,llama-up-mtp,1/7
+llama-up-dflash2-incoai,llama-up-nospec,1/7
+llama-up-dflash2-incoai,splash-radixark,0/7
+llama-up-dflash2-incoai-prob,llama-up-dflash2-radixark,7/7
+llama-up-dflash2-incoai-prob,llama-up-mtp,1/7
+llama-up-dflash2-incoai-prob,llama-up-nospec,1/7
+llama-up-dflash2-incoai-prob,splash-radixark,0/7
+llama-up-dflash2-radixark,llama-up-mtp,1/7
+llama-up-dflash2-radixark,llama-up-nospec,1/7
+llama-up-dflash2-radixark,splash-radixark,0/7
+llama-up-mtp,llama-up-nospec,0/7
+llama-up-mtp,splash-radixark,0/7
+llama-up-nospec,splash-radixark,0/7

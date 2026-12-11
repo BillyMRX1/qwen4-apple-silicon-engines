@@ -1,0 +1,16 @@
+source,config,requests,failed (error),early EOS,loop suspect,incomplete,hit length cap
+perf,dankattn-prime,58,0,0,0,0,54
+perf,llama-prod-mtp,21,0,0,0,0,21
+perf,llama-up-dflash2-incoai,28,0,0,0,0,26
+perf,llama-up-dflash2-incoai-prob,28,0,0,0,0,26
+perf,llama-up-dflash2-radixark,28,0,0,0,0,26
+perf,llama-up-mtp,58,0,0,0,0,58
+perf,llama-up-nospec,40,0,0,0,0,39
+perf,mtplx-oq,58,0,0,0,0,56
+perf,omlx-oq8e-dflash2,58,0,0,0,0,58
+perf,omlx-oq8e-nospec,58,0,0,0,0,58
+perf,splash-incoai,58,0,0,0,0,57
+perf,splash-incoai-bf16kv,39,0,0,0,0,39
+perf,splash-radixark,28,0,0,0,0,27
+perf,tokspur-q4k-dflash2,44,1,0,1,1,41
+perf,tokspur-q4k-speed,58,1,0,2,1,55

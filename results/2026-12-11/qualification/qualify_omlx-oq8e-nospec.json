@@ -1,0 +1,71 @@
+{
+ "config": "omlx-oq8e-nospec",
+ "engine": "oMLX",
+ "version": "0.8.6rc1",
+ "checks": {
+  "models": {
+   "ok": true,
+   "ids": [
+    "Qwen4-35B-A3B-oQ8e-mtp"
+   ]
+  },
+  "auth_enforced": {
+   "ok": true,
+   "status": 401
+  },
+  "chat_no_think": {
+   "ok": true,
+   "content": "391",
+   "reasoning_chars": 0,
+   "deltas": 2,
+   "ttft_s": 6.954742916859686,
+   "error": null
+  },
+  "chat_think_low": {
+   "ok": true,
+   "content": "391",
+   "reasoning_chars": 13,
+   "deltas": 3,
+   "ttft_s": 0.12736129201948643,
+   "error": null
+  },
+  "streaming": {
+   "ok": true
+  },
+  "reasoning_switch": {
+   "ok": true,
+   "note": "reasoning chars low vs none"
+  },
+  "tool_call": {
+   "ok": true,
+   "calls": [
+    {
+     "id": "call_84488b75",
+     "type": "function",
+     "function": {
+      "name": "read_file",
+      "arguments": "{\"path\": \"config/app.yaml\"}"
+     }
+    }
+   ],
+   "error": null
+  },
+  "tool_roundtrip": {
+   "ok": true,
+   "content": "The configuration file `config/app.yaml` sets the port to **8443** (under `serve",
+   "error": null
+  },
+  "indonesian": {
+   "ok": true,
+   "content": "**112**\n\nKarena 128 \u2212 16 = 112.",
+   "error": null
+  },
+  "japanese": {
+   "ok": true,
+   "content": "128 \u2212 16 = **112** \u3067\u3059\u3002\n\n\u8a08\u7b97\u306e\u3057\u304b\u305f\uff1a\n- 128 \u2212 16\n- 8 \u2212 6 = 2\uff08\u4e00\u306e\u4f4d\uff09\n- 12 \u2212 1 = 11\uff08\u5341\u4f4d\u30fb\u767e\u4f4d\uff09",
+   "error": null
+  }
+ },
+ "qualified": true,
+ "time": "2026-12-11T17:50:29+0900"
+}

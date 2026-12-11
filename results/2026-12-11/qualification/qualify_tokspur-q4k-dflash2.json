@@ -1,0 +1,71 @@
+{
+ "config": "tokspur-q4k-dflash2",
+ "engine": "Tokspur",
+ "version": "0.8.0",
+ "checks": {
+  "models": {
+   "ok": true,
+   "ids": [
+    "tokspur"
+   ]
+  },
+  "auth_enforced": {
+   "ok": true,
+   "status": 401
+  },
+  "chat_no_think": {
+   "ok": true,
+   "content": "391",
+   "reasoning_chars": 0,
+   "deltas": 3,
+   "ttft_s": 0.1631527910940349,
+   "error": null
+  },
+  "chat_think_low": {
+   "ok": true,
+   "content": "391",
+   "reasoning_chars": 12,
+   "deltas": 14,
+   "ttft_s": 0.10856191674247384,
+   "error": null
+  },
+  "streaming": {
+   "ok": true
+  },
+  "reasoning_switch": {
+   "ok": true,
+   "note": "reasoning chars low vs none"
+  },
+  "tool_call": {
+   "ok": true,
+   "calls": [
+    {
+     "id": "chatcmpl-9c4f37534fbce7d8fb89437dd55b2921_call_0",
+     "type": "function",
+     "function": {
+      "name": "read_file",
+      "arguments": "{\"path\":\"config/app.yaml\"}"
+     }
+    }
+   ],
+   "error": null
+  },
+  "tool_roundtrip": {
+   "ok": true,
+   "content": "The port is **8443**, set under `server.port`.",
+   "error": null
+  },
+  "indonesian": {
+   "ok": true,
+   "content": "128 \u2212 16 = **112**",
+   "error": null
+  },
+  "japanese": {
+   "ok": true,
+   "content": "128\u304b\u308916\u3092\u5f15\u304f\u3068 **112** \u306b\u306a\u308a\u307e\u3059\u3002\n\n\u8a08\u7b97\uff1a128 \u2212 16 = 112",
+   "error": null
+  }
+ },
+ "qualified": true,
+ "time": "2026-12-11T19:23:24+0900"
+}

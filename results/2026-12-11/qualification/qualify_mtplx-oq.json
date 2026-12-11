@@ -1,0 +1,71 @@
+{
+ "config": "mtplx-oq",
+ "engine": "MTPLX",
+ "version": "mtplx 3.0.0",
+ "checks": {
+  "models": {
+   "ok": true,
+   "ids": [
+    "mtplx-qwen4-35b-a3b-optimized-quality"
+   ]
+  },
+  "auth_enforced": {
+   "ok": true,
+   "status": 401
+  },
+  "chat_no_think": {
+   "ok": true,
+   "content": "391",
+   "reasoning_chars": 0,
+   "deltas": 2,
+   "ttft_s": 0.6621789997443557,
+   "error": null
+  },
+  "chat_think_low": {
+   "ok": true,
+   "content": "391",
+   "reasoning_chars": 12,
+   "deltas": 5,
+   "ttft_s": 0.10730608412995934,
+   "error": null
+  },
+  "streaming": {
+   "ok": true
+  },
+  "reasoning_switch": {
+   "ok": true,
+   "note": "reasoning chars low vs none"
+  },
+  "tool_call": {
+   "ok": true,
+   "calls": [
+    {
+     "id": "call_f909f9e31867406c95d18a94",
+     "type": "function",
+     "function": {
+      "name": "read_file",
+      "arguments": "{\"path\":\"config/app.yaml\"}"
+     }
+    }
+   ],
+   "error": null
+  },
+  "tool_roundtrip": {
+   "ok": true,
+   "content": "The file sets the port to **8443** (under `server.port`).",
+   "error": null
+  },
+  "indonesian": {
+   "ok": true,
+   "content": "128 \u2212 16 = **112**",
+   "error": null
+  },
+  "japanese": {
+   "ok": true,
+   "content": "128\u304b\u308916\u3092\u5f15\u304f\u3068 **112** \u3067\u3059\u3002\n\n\u8a08\u7b97\uff1a128 \u2212 16 = 112",
+   "error": null
+  }
+ },
+ "qualified": true,
+ "time": "2026-12-11T18:48:22+0900"
+}

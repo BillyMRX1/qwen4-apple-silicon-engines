@@ -1,0 +1,23 @@
+{
+ "schema": "asl-bench-v2/machine/1",
+ "captured": "2026-12-11T16:13:20+0900",
+ "model_identifier": "Mac17,14",
+ "model_name": "Mac Studio",
+ "chip": "Apple M5 Max",
+ "cpu_cores": {
+  "total": 18,
+  "perf_levels": {
+   "Super": 6,
+   "Performance": 12
+  }
+ },
+ "gpu_cores": "40",
+ "memory_gb": 128,
+ "iogpu_wired_limit_mb": 114688,
+ "macos": "27.3",
+ "macos_build": "26C5035r",
+ "power_source": "AC",
+ "low_power_mode": false,
+ "thermal_warning": false,
+ "form_factor_note": "Mac Studio has active cooling; MacBook results may throttle on long runs"
+}
