@@ -41,7 +41,37 @@ def load(dates):
                     qual.append(r)
                 elif p.name.startswith("agent_"):
                     agent.append(r)
-    return [pd.DataFrame(x) for x in (perf, qual, agent, meta, mem)]
+    dfs = [pd.DataFrame(x) for x in (perf, qual, agent, meta, mem)]
+    if not dfs[0].empty:
+        dfs[0] = delivered_tokens(dfs[0])
+    return dfs
+
+
+UNDELIVERED_RATIO = 0.4   # honest engines deliver >= 0.54 of their counted tokens even on tool calls (markup tokens)
+
+
+def delivered_tokens(perf: pd.DataFrame) -> pd.DataFrame:
+    """Rates are computed from tokens the client actually received, never from usage.completion_tokens alone.
+
+    Some engines count tokens in usage that never reach the client (e.g. a tool call cut at the length cap and then
+    dropped by the parser). The streaming window then covers only the delivered part and (usage-1)/window becomes a
+    bogus rate (observed: 1,039 tok/s). When the locally re-tokenised delivered text is < UNDELIVERED_RATIO of the
+    reported count, the record is flagged `undelivered_tokens` and its decode/e2e rates are recomputed from the
+    delivered tokens over the whole post-first-token time. The reported value is kept in `*_reported` columns."""
+    p = perf.copy()
+    if "local_completion_tokens" not in p:
+        p["undelivered_tokens"] = False
+        return p
+    ratio = p.local_completion_tokens / p.completion_tokens
+    bad = (ratio < UNDELIVERED_RATIO) & p.completion_tokens.gt(1) & p.local_completion_tokens.notna()
+    p["undelivered_tokens"] = bad
+    p["client_decode_tok_s_reported"] = p.client_decode_tok_s
+    p["client_e2e_tok_s_reported"] = p.get("client_e2e_tok_s")
+    win = p.client_total_s - p.client_ttft_s
+    p.loc[bad, "client_decode_tok_s"] = ((p.local_completion_tokens - 1) / win).where(win > 0)[bad].round(2)
+    if "client_e2e_tok_s" in p:
+        p.loc[bad, "client_e2e_tok_s"] = (p.local_completion_tokens / p.client_total_s)[bad].round(2)
+    return p
 
 
 def cell(s: pd.Series, fmt="{:.1f}"):
@@ -202,7 +232,9 @@ def failures_table(perf, qual):
                      "early EOS": int(g.get("early_eos", pd.Series(dtype=bool)).fillna(False).sum()),
                      "loop suspect": int(g.get("loop_suspect", pd.Series(dtype=bool)).fillna(False).sum()),
                      "incomplete": int(g.get("incomplete", pd.Series(dtype=bool)).fillna(False).sum()),
-                     "hit length cap": int((g.finish_reason == "length").sum())})
+                     "hit length cap": int((g.finish_reason == "length").sum()),
+                     "undelivered tokens": int(g.get("undelivered_tokens", pd.Series(dtype=bool)).fillna(False).sum()),
+                     "tool call expected, none delivered": int(((g.label == "toolcall") & (g.suite == "decode") & (g.tool_calls == 0)).sum())})
     if not qual.empty:
         for cfg, g in qual.groupby("config"):
             rows.append({"source": "quality", "config": cfg, "requests": len(g), "failed (error)": int(g.error.notna().sum()),
