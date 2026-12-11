@@ -1,0 +1,11 @@
+#,config,weights,quality-adjusted tok/s,decode tok/s,public pass,public 95% CI,quality vs best (pp),core pass,core 95% CI,agent pass
+1,mometal-mlx4-dflash2,mlx-community 4-bit,260.1,291.0,89.4%,83.0%–93.6%,-7.60,94.4%,87.6%–97.6%,100.0%
+2,splash-q4k-incoai,ggml-org Q4_K GGUF,227.5,250.3,90.9%,84.8%–94.7%,-6.10,97.8%,92.3%–99.4%,100.0%
+3,omlx-mlx4-dflash2,mlx-community 4-bit,201.6,227.4,88.6%,82.1%–93.0%,-8.30,94.4%,87.6%–97.6%,91.7%
+4,splash-incoai,UD-Q8_K_XL GGUF,173.2,178.6,97.0%,92.5%–98.8%,0.00,98.9%,94.0%–99.8%,91.7%
+5,omlx-oq8e-dflash2,oQ8e (MLX 8-bit),164.8,169.9,97.0%,92.5%–98.8%,0.00,96.7%,90.7%–98.9%,100.0%
+6,tokspur-q4k-speed,ggml-org Q4_K GGUF,153.8,166.4,92.4%,86.6%–95.8%,-4.50,96.7%,90.7%–98.9%,100.0%
+7,dankattn-prime,DankAttn Prime pack (8-bit class),153.4,168.7,90.9%,84.8%–94.7%,-6.10,98.9%,94.0%–99.8%,100.0%
+8,mtplx-oq,MTPLX Optimized-Quality (8-bit class),147.7,158.5,93.2%,87.5%–96.4%,-3.80,97.8%,92.3%–99.4%,100.0%
+9,llama-up-q4k-mtp,ggml-org Q4_K GGUF,125.9,130.9,96.2%,91.4%–98.4%,-0.80,95.6%,89.1%–98.3%,91.7%
+10,llama-up-mtp,UD-Q8_K_XL GGUF,102.0,105.2,97.0%,92.5%–98.8%,0.00,97.8%,92.3%–99.4%,100.0%

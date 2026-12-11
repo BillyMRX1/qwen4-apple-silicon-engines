@@ -1,0 +1,1 @@
+{"meta": true, "config": "tokspur-q4k-speed", "engine": "Tokspur", "track": "X", "version": "0.8.0", "pi_version": "1.9.1", "tools": "read,bash,edit,write,grep,find,ls", "thinking": "low", "tasks": "small,medium,diagnose,retrieval", "reps": 3, "started": "2026-12-12T04:14:04+0900"}

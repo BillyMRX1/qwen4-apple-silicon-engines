@@ -1,0 +1,71 @@
+{
+ "config": "omlx-mlx4-dflash2",
+ "engine": "oMLX",
+ "version": "0.8.6rc1",
+ "checks": {
+  "models": {
+   "ok": true,
+   "ids": [
+    "Qwen4-35B-A3B-4bit"
+   ]
+  },
+  "auth_enforced": {
+   "ok": true,
+   "status": 401
+  },
+  "chat_no_think": {
+   "ok": true,
+   "content": "391",
+   "reasoning_chars": 0,
+   "deltas": 2,
+   "ttft_s": 4.804638958070427,
+   "error": null
+  },
+  "chat_think_low": {
+   "ok": true,
+   "content": "391",
+   "reasoning_chars": 13,
+   "deltas": 4,
+   "ttft_s": 0.3241323749534786,
+   "error": null
+  },
+  "streaming": {
+   "ok": true
+  },
+  "reasoning_switch": {
+   "ok": true,
+   "note": "reasoning chars low vs none"
+  },
+  "tool_call": {
+   "ok": true,
+   "calls": [
+    {
+     "id": "call_2cc236be",
+     "type": "function",
+     "function": {
+      "name": "read_file",
+      "arguments": "{\"path\": \"config/app.yaml\"}"
+     }
+    }
+   ],
+   "error": null
+  },
+  "tool_roundtrip": {
+   "ok": true,
+   "content": "The file `config/app.yaml` sets the port to **8443** (under the `server` key).",
+   "error": null
+  },
+  "indonesian": {
+   "ok": true,
+   "content": "128 \u2212 16 = **112**",
+   "error": null
+  },
+  "japanese": {
+   "ok": true,
+   "content": "**112** \u3067\u3059\u3002\n\n\u8a08\u7b97\uff1a128 \u2212 16 = 112\n\n\u78ba\u8a8d\uff1a112 + 16 = 128 \u306a\u306e\u3067\u3001\u3042\u3063\u3066\u3044\u307e\u3059\u3002\n\n\uff08\u53c2\u8003\uff1a128 \u3068 16 \u306f\u3069\u3061\u3089",
+   "error": null
+  }
+ },
+ "qualified": true,
+ "time": "2026-12-12T01:37:40+0900"
+}

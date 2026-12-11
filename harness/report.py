@@ -123,17 +123,31 @@ def depth_table(perf):
 
 
 def exactness(perf):
-    """Greedy, same prompt: do different Track A configurations produce identical text?"""
-    g = perf[(perf.sampling == "greedy") & (perf.track == "A") & perf.get("text_sha256", pd.Series(dtype=str)).notna()] \
-        if "text_sha256" in perf else pd.DataFrame()
-    if g.empty:
+    """Greedy, same prompt: do configurations on the same weights produce identical text? Track A (UD-Q8_K_XL) and
+    Track X (4-bit) separately. `first diff` = median character offset of the first difference where texts differ.
+    Agreement is not proof of distribution preservation; disagreement is not proof of a change (batch shapes in
+    speculative verification legitimately flip greedy near-ties)."""
+    if "text_sha256" not in perf:
         return pd.DataFrame()
-    piv = g.pivot_table(index="label", columns="config", values="text_sha256", aggfunc="first")
     rows = []
-    for a, b in itertools.combinations(piv.columns, 2):
-        both = piv[[a, b]].dropna()
-        if len(both):
-            rows.append({"config A": a, "config B": b, "identical": f"{int((both[a] == both[b]).sum())}/{len(both)}"})
+    for track in ("A", "X"):
+        g = perf[(perf.sampling == "greedy") & (perf.suite == "decode") & (perf.track == track) & perf.text_sha256.notna()]
+        if g.empty:
+            continue
+        piv = g.pivot_table(index="label", columns="config", values="text_sha256", aggfunc="first")
+        txt = g.pivot_table(index="label", columns="config", values="text", aggfunc="first")
+        for a, b in itertools.combinations(piv.columns, 2):
+            both = piv[[a, b]].dropna()
+            if not len(both):
+                continue
+            diffs = []
+            for lab in both.index:
+                if both.loc[lab, a] != both.loc[lab, b]:
+                    x, y = txt.loc[lab, a], txt.loc[lab, b]
+                    diffs.append(next((i for i, (p, q) in enumerate(zip(x, y)) if p != q), min(len(x), len(y))))
+            rows.append({"track": track, "config A": a, "config B": b,
+                         "identical": f"{int((both[a] == both[b]).sum())}/{len(both)}",
+                         "first diff (chars, median)": int(pd.Series(diffs).median()) if diffs else "—"})
     return pd.DataFrame(rows)
 
 
@@ -323,7 +337,7 @@ def main():
         tables["memory"] = mem[[c for c in ("kind", "config", "peak_wired_gb", "peak_compressor_gb", "swapouts_delta",
                                             "pressure_levels", "gpu_util_mean_pct", "server_cpu_mean_pct") if c in mem]]
     titles = {"decode_sampled": "Decode by category, sampled (T=1.0), tok/s", "decode_greedy": "Decode by category, greedy, tok/s",
-              "depth": "Context depth (thinking off, 512 output tokens)", "exactness_greedy": "Greedy token agreement across Track A configurations (agreement is not a proof of distribution preservation)",
+              "depth": "Context depth (thinking off, 512 output tokens)", "exactness_greedy": "Greedy text agreement on the same weights (Track A, Track X; agreement is not a proof of distribution preservation)",
               "quality": "Quality suite (pass/total)",
               "winners": "Per-workload winners (within each track)", "e2e": "End-to-end request latency (input x output tokens, cold)",
               "longgen": "Sustained generation (1K / 4K / 10K output-token caps)", "failures": "Failed requests, early EOS, loops, incomplete outputs",

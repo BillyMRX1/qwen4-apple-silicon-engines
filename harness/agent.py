@@ -41,7 +41,7 @@ def pi_profile(cfg) -> Path:
              "thinkingLevelMap": {"off": "none", "minimal": "low", "low": "low", "medium": "low", "high": "high",
                                   "xhigh": "xhigh"},
              "input": ["text"], "contextWindow": int(cfg["ctx"]), "maxTokens": 32768,
-             "compat": {"supportsMidConvoSystemMessages": True}}
+             "compat": {"supportsMidConvoSystemMessages": True, **cfg.get("pi_compat", {})}}
     (d / "models.json").write_text(json.dumps({"providers": {"bench": {
         "name": f"bench {cfg['name']}", "baseUrl": cfg["base"] + "/v1", "api": "openai-completions",
         "apiKey": "$" + KEY_ENV, "models": [model]}}}, indent=1))   # Pi >= 1.9 reads env vars only as $NAME

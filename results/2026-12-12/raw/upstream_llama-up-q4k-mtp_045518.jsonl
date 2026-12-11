@@ -1,0 +1,12 @@
+{"meta": true, "config": "llama-up-q4k-mtp", "engine": "llama.cpp", "track": "X", "version": "version: 1.1.1-dev (build 1, commit b03a763)\nbuilt with AppleClang 21.0.0.21000401 for Darwin arm64", "started": "2026-12-12T04:55:18+0900"}
+{"test": "short", "i": 0, "completion_tokens": 48, "ttft_s": 0.24913320783525705, "t_total_s": 0.5822132909670472, "client_decode_tok_s": 141.14, "client_e2e_tok_s": 82.44, "error": null}
+{"test": "short", "i": 1, "completion_tokens": 48, "ttft_s": 0.21451275004073977, "t_total_s": 0.5926177501678467, "client_decode_tok_s": 124.32, "client_e2e_tok_s": 81.0, "error": null}
+{"test": "short", "i": 2, "completion_tokens": 48, "ttft_s": 0.15645033307373524, "t_total_s": 0.5792362079955637, "client_decode_tok_s": 111.2, "client_e2e_tok_s": 82.87, "error": null}
+{"test": "short", "i": 3, "completion_tokens": 48, "ttft_s": 0.19912899984046817, "t_total_s": 0.5198282497003675, "client_decode_tok_s": 146.59, "client_e2e_tok_s": 92.34, "error": null}
+{"test": "short", "i": 4, "completion_tokens": 48, "ttft_s": 0.15477104159072042, "t_total_s": 0.5187761667184532, "client_decode_tok_s": 129.15, "client_e2e_tok_s": 92.53, "error": null}
+{"test": "short", "i": 5, "completion_tokens": 48, "ttft_s": 0.19974624970927835, "t_total_s": 0.565589000005275, "client_decode_tok_s": 128.52, "client_e2e_tok_s": 84.87, "error": null}
+{"test": "cached_warmup", "prompt_tokens": 2079, "ttft_s": 1.1307567497715354, "error": null}
+{"test": "cached", "rep": 0, "prompt_tokens": 2079, "cached_tokens": 2075, "completion_tokens": 256, "ttft_s": 0.025471000000834465, "t_total_s": 1.7812214996665716, "client_e2e_tok_s": 143.72, "client_decode_tok_s": 145.25, "error": null}
+{"test": "cached", "rep": 1, "prompt_tokens": 2079, "cached_tokens": 2075, "completion_tokens": 256, "ttft_s": 0.025575125124305487, "t_total_s": 1.7796127502806485, "client_e2e_tok_s": 143.85, "client_decode_tok_s": 145.39, "error": null}
+{"test": "cached", "rep": 2, "prompt_tokens": 2079, "cached_tokens": 2075, "completion_tokens": 256, "ttft_s": 0.025784625206142664, "t_total_s": 1.785462750121951, "client_e2e_tok_s": 143.38, "client_decode_tok_s": 144.92, "error": null}
+{"native_events": []}

@@ -1,0 +1,71 @@
+{
+ "config": "llama-up-q4k-nospec",
+ "engine": "llama.cpp",
+ "version": "version: 1.1.1-dev (build 1, commit b03a763)\nbuilt with AppleClang 21.0.0.21000401 for Darwin arm64",
+ "checks": {
+  "models": {
+   "ok": true,
+   "ids": [
+    "qwen4"
+   ]
+  },
+  "auth_enforced": {
+   "ok": true,
+   "status": 401
+  },
+  "chat_no_think": {
+   "ok": true,
+   "content": "391",
+   "reasoning_chars": 0,
+   "deltas": 3,
+   "ttft_s": 0.14016312500461936,
+   "error": null
+  },
+  "chat_think_low": {
+   "ok": true,
+   "content": "391",
+   "reasoning_chars": 12,
+   "deltas": 14,
+   "ttft_s": 0.12827416602522135,
+   "error": null
+  },
+  "streaming": {
+   "ok": true
+  },
+  "reasoning_switch": {
+   "ok": true,
+   "note": "reasoning chars low vs none"
+  },
+  "tool_call": {
+   "ok": true,
+   "calls": [
+    {
+     "id": "NC1FmdG8hB47cJRVetvL23fhIiccJIqE",
+     "type": "function",
+     "function": {
+      "name": "read_file",
+      "arguments": "{\"path\":\"config/app.yaml\"}"
+     }
+    }
+   ],
+   "error": null
+  },
+  "tool_roundtrip": {
+   "ok": true,
+   "content": "config/app.yaml sets the server port to **8443**.",
+   "error": null
+  },
+  "indonesian": {
+   "ok": true,
+   "content": "128 \u2212 16 = **112**.",
+   "error": null
+  },
+  "japanese": {
+   "ok": true,
+   "content": "128\u304b\u308916\u3092\u5f15\u304f\u3068**112**\u3067\u3059\u3002\n\n\u8a08\u7b97\uff1a128 \u2212 16 = 112",
+   "error": null
+  }
+ },
+ "qualified": true,
+ "time": "2026-12-12T01:16:15+0900"
+}

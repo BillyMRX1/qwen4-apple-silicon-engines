@@ -1,0 +1,71 @@
+{
+ "config": "mometal-mlx4-dflash2",
+ "engine": "mometal",
+ "version": "mometal 0.1.0 (1d0bf89)",
+ "checks": {
+  "models": {
+   "ok": true,
+   "ids": [
+    "Qwen4-35B-A3B-4bit"
+   ]
+  },
+  "auth_enforced": {
+   "ok": true,
+   "status": 401
+  },
+  "chat_no_think": {
+   "ok": true,
+   "content": "391",
+   "reasoning_chars": 0,
+   "deltas": 3,
+   "ttft_s": 0.0775765422731638,
+   "error": null
+  },
+  "chat_think_low": {
+   "ok": true,
+   "content": "391",
+   "reasoning_chars": 12,
+   "deltas": 14,
+   "ttft_s": 0.05128754209727049,
+   "error": null
+  },
+  "streaming": {
+   "ok": true
+  },
+  "reasoning_switch": {
+   "ok": true,
+   "note": "reasoning chars low vs none"
+  },
+  "tool_call": {
+   "ok": true,
+   "calls": [
+    {
+     "id": "call_840984_3_0",
+     "type": "function",
+     "function": {
+      "name": "read_file",
+      "arguments": "{\"path\":\"config/app.yaml\"}"
+     }
+    }
+   ],
+   "error": null
+  },
+  "tool_roundtrip": {
+   "ok": true,
+   "content": "The file sets the port to **8443**, under `server.port`.",
+   "error": null
+  },
+  "indonesian": {
+   "ok": true,
+   "content": "128 \u2212 16 = **112**",
+   "error": null
+  },
+  "japanese": {
+   "ok": true,
+   "content": "**112** \u3067\u3059\u3002\n\n128 \u2212 16 = 112\n\n\uff08128 \u304b\u3089 16 \u3092\u5f15\u304f\u3068\u3001128 \u2212 10 = 118\u3001\u3055\u3089\u306b 6 \u3092\u5f15\u3044\u3066 112 \u306b\u306a\u308a\u307e\u3059",
+   "error": null
+  }
+ },
+ "qualified": true,
+ "time": "2026-12-12T01:30:34+0900"
+}

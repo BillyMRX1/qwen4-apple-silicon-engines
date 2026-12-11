@@ -217,6 +217,7 @@ argv = ["python3", "{V2_DIR}/harness/dummy_engine.py", "{PORT}"]
 # Other 4-bit formats (MLX affine 4-bit g64, Mirai-M) are different weights and are labelled as such.
 
 [engines.tokspur-q4k-dflash2]
+pi_compat = { supportsStore = false }   # Tokspur 0.8.0 rejects the `store` field (HTTP 400); see tools/probe_pi_compat.py
 track = "X"
 engine = "Tokspur"
 label = "Tokspur 0.8.0, ggml-org Q4_K + tokspur DFlash2 drafter, full draft vocabulary (the 392 tok/s configuration)"
@@ -232,6 +233,7 @@ argv = ["{TOKSPUR_BIN}", "--model", "qwen4", "--state-root", "{WORK}/tokspur-sta
         "--dflash2-vocab-slice", "0", "--context-length", "{CTX}", "--port", "{PORT}", "--telemetry-stdout"]
 
 [engines.tokspur-q4k-speed]
+pi_compat = { supportsStore = false }   # Tokspur 0.8.0 rejects the `store` field (HTTP 400); see tools/probe_pi_compat.py
 track = "X"
 engine = "Tokspur"
 label = "Tokspur 0.8.0, ggml-org Q4_K, --speed-preset (DFlash2, 98K draft vocabulary, shared prefix cache: the 405 tok/s configuration)"
@@ -247,6 +249,7 @@ argv = ["{TOKSPUR_BIN}", "--model", "qwen4", "--state-root", "{WORK}/tokspur-sta
         "--context-length", "{CTX}", "--port", "{PORT}", "--telemetry-stdout"]
 
 [engines.tokspur-q4k-direct]
+pi_compat = { supportsStore = false }   # Tokspur 0.8.0 rejects the `store` field (HTTP 400); see tools/probe_pi_compat.py
 track = "X"
 engine = "Tokspur"
 label = "Tokspur 0.8.0, ggml-org Q4_K, drafter off (its 'direct mode' baseline)"

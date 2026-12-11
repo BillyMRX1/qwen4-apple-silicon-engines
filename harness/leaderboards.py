@@ -12,6 +12,7 @@ usage: python harness/leaderboards.py   (writes results/<latest>/LEADERBOARDS.md
 """
 from __future__ import annotations
 
+import json
 import sys
 from pathlib import Path
 
@@ -40,6 +41,26 @@ def _med(s):
     return float(s.median()) if len(s) else float("nan")
 
 
+def wilson(k: int, n: int, z: float = 1.96) -> str:
+    if not n:
+        return "—"
+    p = k / n
+    d = 1 + z * z / n
+    c = (p + z * z / (2 * n)) / d
+    h = z * ((p * (1 - p) / n + z * z / (4 * n * n)) ** 0.5) / d
+    return f"{c - h:.1%}–{c + h:.1%}"
+
+
+def private_core() -> pd.DataFrame:
+    rows = []
+    for f in sorted((RES.parent / "private" / "results").glob("20*/quality_*.jsonl")):
+        for line in f.read_text().splitlines():
+            r = json.loads(line)
+            if "pass" in r:
+                rows.append({"config": r["config"], "pass": bool(r["pass"])})
+    return pd.DataFrame(rows)
+
+
 def base_metrics(perf, qual, agent, mem):
     ok = perf[perf.error.isna()]
     rows = []
@@ -54,7 +75,7 @@ def base_metrics(perf, qual, agent, mem):
              "greedy tok/s": _med(gre.client_decode_tok_s),
              "TTFT 4K s": _med(dep[dep.ctx_target == 4096].client_ttft_s),
              "TTFT 32K s": _med(dep[dep.ctx_target == 32768].client_ttft_s),
-             "deepest ctx": int(deep.ctx_target.max()) if not deep.empty else None,
+             "deepest ctx": f"{int(deep.ctx_target.max()):,}" if not deep.empty else "—",
              "TTFT deepest s": _med(deep.client_ttft_s), "decode at deepest": _med(deep.client_decode_tok_s),
              "undelivered": int(g.get("undelivered_tokens", pd.Series(dtype=bool)).fillna(False).sum()),
              "missing tool calls": int(((dec.label == "toolcall") & (dec.tool_calls == 0)).sum()),
@@ -66,12 +87,15 @@ def base_metrics(perf, qual, agent, mem):
         return m
     if not qual.empty:
         pub = qual[qual.get("visibility", pd.Series("public", index=qual.index)) == "public"]
-        core = qual[qual.get("visibility", pd.Series("public", index=qual.index)) != "public"]
+        core = private_core()   # aggregate pass/fail only; task text never leaves v2/private
         needle = pub[pub.category.astype(str).str.contains("needle", na=False)]
         for name, src in (("public", pub), ("core", core)):
+            if src.empty:
+                continue
             agg = src.groupby("config")["pass"].agg(["sum", "count"])
             m[f"{name} pass"] = m.config.map(agg["sum"] / agg["count"])
-            m[f"{name} n"] = m.config.map(agg["count"])
+            m[f"{name} n"] = m.config.map(agg["count"]).astype("Int64")
+            m[f"{name} 95% CI"] = m.config.map({c: wilson(int(r["sum"]), int(r["count"])) for c, r in agg.iterrows()})
         if not needle.empty:
             nd = needle[needle.task.astype(str).str.contains("120", na=False)].groupby("config")["pass"].mean()
             m["needle 120K"] = m.config.map(nd)
@@ -80,8 +104,8 @@ def base_metrics(perf, qual, agent, mem):
                                          tampered=("tests_tampered", "sum"))
         wall = agent.groupby(["config", "task"]).wall_s.median().groupby("config").sum()
         m["agent pass"] = m.config.map(ag.agent_pass)
-        m["agent n"] = m.config.map(ag.agent_n)
-        m["agent tampered"] = m.config.map(ag.tampered)
+        m["agent n"] = m.config.map(ag.agent_n).astype("Int64")
+        m["agent tampered"] = m.config.map(ag.tampered).astype("Int64")
         m["agent wall s (sum of task medians)"] = m.config.map(wall)
     if not mem.empty and "peak_wired_gb" in mem:
         m["peak wired GB"] = m.config.map(mem.groupby("config").peak_wired_gb.max())
@@ -132,12 +156,12 @@ def main():
         q = m[m["public pass"].notna()].copy()
         best = q["public pass"].max()
         q["quality-adjusted tok/s"] = q["decode tok/s"] * q["public pass"]
-        q["quality vs best"] = q["public pass"] - best
+        q["quality vs best (pp)"] = ((q["public pass"] - best) * 100).round(1)
         q = q.sort_values("quality-adjusted tok/s", ascending=False)
         boards["5_quality_adjusted"] = ("Quality-adjusted (decode x public pass rate; 'vs best' in percentage points)",
                                         fmt(q, ["config", "weights", "quality-adjusted tok/s", "decode tok/s", "public pass",
-                                                "public n", "quality vs best", "core pass", "agent pass"]))
-    lc = m[m["deepest ctx"].fillna(0) >= 120000].sort_values("TTFT deepest s")
+                                                "public 95% CI", "quality vs best (pp)", "core pass", "core 95% CI", "agent pass"]))
+    lc = m[m["TTFT deepest s"].notna() & (m["deepest ctx"] == "125,000")].sort_values("TTFT deepest s")
     boards["r_long_context"] = ("Long context (cold TTFT at the deepest depth ~125K; lower is better)",
                                 fmt(lc, ["config", "weights", "deepest ctx", "TTFT deepest s", "decode at deepest",
                                          "TTFT 32K s", "needle 120K"]))

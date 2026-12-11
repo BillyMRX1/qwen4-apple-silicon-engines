@@ -44,7 +44,16 @@ are never described as identical.
 | native | engine-internal timers with no HTTP (e.g. Tokspur `--telemetry-stdout`) | reported only in the "upstream conditions" sections |
 
 Token counts come from the server's `usage`; every record also re-counts the generated text with the Qwen4 tokenizer
-(`local_completion_tokens`) to catch engines that misreport.
+(`local_completion_tokens`) to catch engines that misreport. **Rates are computed from delivered tokens:** when fewer
+than 40% of the reported tokens reach the client (honest engines deliver at least 54%, even on tool calls, whose
+markup tokens are not re-counted), the record is flagged `undelivered_tokens`. Its decode and e2e rates are recomputed
+from delivered tokens over the post-first-token time, and the reported values are kept in `*_reported`. A tool-call
+prompt answered without any tool call is counted separately.
+
+**Bounded runtime.** A depth level whose projected cold TTFT (from the previous level, assumed linear) exceeds 600 s
+is skipped, along with every deeper level. A level whose first cold request takes over 180 s gets n = 1 and no warm
+repeats. Each skip is written as its own record (`error: "skipped (time budget): …"`) and reported separately from
+errors.
 
 ## Speculative decoding
 
@@ -52,7 +61,10 @@ Recorded per request where the engine exposes it: drafted and accepted tokens (a
 verification rounds and accepted tokens per round (llama.cpp per-position counters). Distribution preservation is
 checked two ways: (1) greedy text identity against the same weights without speculation (where an engine can disable
 it), and (2) quality-suite scores. Different numerics (KV precision, kernels) can legitimately change greedy text;
-mismatches are reported, not hidden.
+mismatches are reported, not hidden. Greedy agreement is evidence, not proof: batched verification uses different
+kernel shapes than single-token decode, which can flip near-ties, so disagreement does not prove a change either.
+V2 does not measure sampled-token statistics (e.g. KL divergence against a non-speculative reference) and therefore
+makes no claim of proven distribution preservation for any engine.
 
 ## Quality (`harness/quality.py`)
 
@@ -69,6 +81,11 @@ afterwards with the original test files restored (tampering detected). Tasks: `s
 bugs), `medium` (multi-file), `diagnose` (root-cause repair + written diagnosis), `retrieval` (two turns in one
 session over a ~76K-token repository). Recorded: correctness, wall time per turn, tool calls, tool errors, invalid
 calls, retries, output tokens, max context.
+
+The Pi profile is identical for every engine except base URL, model id and, where an engine rejects a standard
+OpenAI field, a documented Pi compatibility switch set in `configs/engines.toml` (`pi_compat`; only Tokspur, which
+rejects `store`). If Pi gets no model response at all (authentication, connection or request rejection), `agent.py`
+aborts instead of recording a failed task, and the job is retried.
 
 ## Memory, energy and machine state
 

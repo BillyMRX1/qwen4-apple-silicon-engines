@@ -1,0 +1,16 @@
+#,config,weights,deepest ctx,TTFT deepest s,decode at deepest,TTFT 32K s
+1,omlx-mlx4-dflash2,mlx-community 4-bit,"125,000",21.5,189.7,5.52
+2,omlx-oq8e-nospec,oQ8e (MLX 8-bit),"125,000",21.7,97.4,5.61
+3,omlx-oq8e-dflash2,oQ8e (MLX 8-bit),"125,000",21.8,150.1,5.64
+4,mtplx-oq,MTPLX Optimized-Quality (8-bit class),"125,000",22.5,164.6,5.72
+5,splash-q4k-incoai,ggml-org Q4_K GGUF,"125,000",25.6,278.4,6.28
+6,splash-incoai,UD-Q8_K_XL GGUF,"125,000",27.2,191.3,6.74
+7,splash-incoai-bf16kv,UD-Q8_K_XL GGUF,"125,000",28.7,191.7,7.07
+8,dankattn-prime,DankAttn Prime pack (8-bit class),"125,000",31.6,176.1,7.68
+9,mometal-mlx4-dflash2,mlx-community 4-bit,"125,000",39.6,320.4,10.0
+10,llama-up-q4k-nospec,ggml-org Q4_K GGUF,"125,000",72.3,74.0,18.0
+11,llama-up-nospec,UD-Q8_K_XL GGUF,"125,000",74.9,59.7,18.7
+12,llama-up-q4k-mtp,ggml-org Q4_K GGUF,"125,000",79.4,119.3,19.7
+13,llama-up-mtp,UD-Q8_K_XL GGUF,"125,000",82.0,93.1,20.4
+14,tokspur-q4k-dflash2,ggml-org Q4_K GGUF,"125,000",143.2,191.3,36.4
+15,tokspur-q4k-speed,ggml-org Q4_K GGUF,"125,000",143.3,184.2,36.4

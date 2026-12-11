@@ -1,0 +1,11 @@
+track,config,decode tok/s (median),public quality
+X,mometal-mlx4-dflash2,290.99,89.4% (118/132)
+X,splash-q4k-incoai,250.3,90.9% (120/132)
+X,omlx-mlx4-dflash2,227.43,88.6% (117/132)
+A,splash-incoai,178.61,97.0% (128/132)
+B,omlx-oq8e-dflash2,169.92,97.0% (128/132)
+B,dankattn-prime,168.745,90.9% (120/132)
+X,tokspur-q4k-speed,166.37,92.4% (122/132)
+B,mtplx-oq,158.46,93.2% (123/132)
+X,llama-up-q4k-mtp,130.86,96.2% (127/132)
+A,llama-up-mtp,105.21,97.0% (128/132)

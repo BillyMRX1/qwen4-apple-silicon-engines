@@ -1,0 +1,12 @@
+{"meta": true, "config": "splash-q4k-incoai", "engine": "Splash", "track": "X", "version": "Splash 1.8.0", "started": "2026-12-12T04:25:31+0900"}
+{"test": "short", "i": 0, "completion_tokens": 48, "ttft_s": 0.06459012487903237, "t_total_s": 0.1883844998665154, "client_decode_tok_s": 380.04, "client_e2e_tok_s": 254.8, "error": null}
+{"test": "short", "i": 1, "completion_tokens": 48, "ttft_s": 0.05136895924806595, "t_total_s": 0.1742921252734959, "client_decode_tok_s": 382.6, "client_e2e_tok_s": 275.4, "error": null}
+{"test": "short", "i": 2, "completion_tokens": 48, "ttft_s": 0.03386758267879486, "t_total_s": 0.2367786248214543, "client_decode_tok_s": 231.74, "client_e2e_tok_s": 202.72, "error": null}
+{"test": "short", "i": 3, "completion_tokens": 48, "ttft_s": 0.04863529186695814, "t_total_s": 0.1907566669397056, "client_decode_tok_s": 330.97, "client_e2e_tok_s": 251.63, "error": null}
+{"test": "short", "i": 4, "completion_tokens": 48, "ttft_s": 0.03409270802512765, "t_total_s": 0.286786540877074, "client_decode_tok_s": 186.07, "client_e2e_tok_s": 167.37, "error": null}
+{"test": "short", "i": 5, "completion_tokens": 48, "ttft_s": 0.04873745795339346, "t_total_s": 0.1816218327730894, "client_decode_tok_s": 353.94, "client_e2e_tok_s": 264.29, "error": null}
+{"test": "cached_warmup", "prompt_tokens": 2079, "ttft_s": 0.3635589578188956, "error": null}
+{"test": "cached", "rep": 0, "prompt_tokens": 2079, "cached_tokens": 2048, "completion_tokens": 256, "ttft_s": 0.026246208231896162, "t_total_s": 0.9928442919626832, "client_e2e_tok_s": 257.85, "client_decode_tok_s": 263.84, "error": null}
+{"test": "cached", "rep": 1, "prompt_tokens": 2079, "cached_tokens": 2048, "completion_tokens": 256, "ttft_s": 0.026114834006875753, "t_total_s": 0.9575308337807655, "client_e2e_tok_s": 267.35, "client_decode_tok_s": 273.81, "error": null}
+{"test": "cached", "rep": 2, "prompt_tokens": 2079, "cached_tokens": 2048, "completion_tokens": 256, "ttft_s": 0.026094833854585886, "t_total_s": 0.9165421249344945, "client_e2e_tok_s": 279.31, "client_decode_tok_s": 286.41, "error": null}
+{"native_events": []}
