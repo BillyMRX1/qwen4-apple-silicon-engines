@@ -44,7 +44,7 @@ def pi_profile(cfg) -> Path:
              "compat": {"supportsMidConvoSystemMessages": True}}
     (d / "models.json").write_text(json.dumps({"providers": {"bench": {
         "name": f"bench {cfg['name']}", "baseUrl": cfg["base"] + "/v1", "api": "openai-completions",
-        "apiKey": KEY_ENV, "models": [model]}}}, indent=1))
+        "apiKey": "$" + KEY_ENV, "models": [model]}}}, indent=1))   # Pi >= 1.9 reads env vars only as $NAME
     (d / "settings.json").write_text(json.dumps({"enableInstallTelemetry": False, "enableAnalytics": False,
                                                  "packages": []}, indent=1))
     return d
@@ -192,6 +192,10 @@ def main():
         for rep in range(a.reps):
             for task in a.tasks.split(","):
                 rec = run_task(cfg, task, rep, a.thinking, profile)
+                if rec.get("stop_reason") == "error" and not rec.get("output_tokens"):
+                    # Pi never reached the model (auth/connection): not an agentic result. Leave the file incomplete
+                    # (no memory line) so the queue sweeps it and retries instead of recording fake failures.
+                    raise SystemExit(f"pi could not get a model response for {task} rep{rep}; see transcripts")
                 f.write(json.dumps(rec) + "\n")
                 f.flush()
                 print(json.dumps({k: rec.get(k) for k in ("task", "rep", "wall_s", "exit_codes", "tool_calls", "tool_errors",
