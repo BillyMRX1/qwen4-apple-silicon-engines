@@ -59,7 +59,7 @@ def base_metrics(perf, qual, agent, mem):
              "undelivered": int(g.get("undelivered_tokens", pd.Series(dtype=bool)).fillna(False).sum()),
              "missing tool calls": int(((dec.label == "toolcall") & (dec.tool_calls == 0)).sum()),
              "loops": int(g.get("loop_suspect", pd.Series(dtype=bool)).fillna(False).sum()),
-             "errors": int(perf[perf.config == cfg].error.notna().sum())}
+             "errors": int((perf[perf.config == cfg].error.notna() & ~perf[perf.config == cfg].error.astype(str).str.startswith("skipped")).sum())}
         rows.append(r)
     m = pd.DataFrame(rows)
     if m.empty:

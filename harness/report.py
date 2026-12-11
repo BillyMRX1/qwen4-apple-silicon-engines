@@ -228,7 +228,9 @@ def longgen_table(perf):
 def failures_table(perf, qual):
     rows = []
     for cfg, g in perf.groupby("config"):
-        rows.append({"source": "perf", "config": cfg, "requests": len(g), "failed (error)": int(g.error.notna().sum()),
+        skipped = g.error.astype(str).str.startswith("skipped")
+        rows.append({"source": "perf", "config": cfg, "requests": int((~skipped).sum()),
+                     "failed (error)": int((g.error.notna() & ~skipped).sum()), "skipped (time budget)": int(skipped.sum()),
                      "early EOS": int(g.get("early_eos", pd.Series(dtype=bool)).fillna(False).sum()),
                      "loop suspect": int(g.get("loop_suspect", pd.Series(dtype=bool)).fillna(False).sum()),
                      "incomplete": int(g.get("incomplete", pd.Series(dtype=bool)).fillna(False).sum()),

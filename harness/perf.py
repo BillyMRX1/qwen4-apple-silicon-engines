@@ -189,9 +189,31 @@ def suite_decode(cfg, out, reps, sampling, tok):
                   f"acc={r.get('acceptance')} err={r['error']}", flush=True)
 
 
+DEPTH_TTFT_LIMIT = 600.0   # s: a depth whose projected cold TTFT exceeds this is skipped (and all deeper ones)
+DEPTH_SLOW_TTFT = 180.0    # s: above this, a depth gets one cold request and no warm repeats
+
+
 def suite_depth(cfg, out, reps, sampling, tok, depths, warm):
+    """Bounded runtime: very slow prefill (e.g. ~40 tok/s) would make 64K-125K take hours per request. Each skip or
+    rep reduction is written as its own record (error starts with 'skipped') so it is reported, never silent."""
+    last = None   # (ctx, cold ttft) of the previous depth
     for ctx in depths:
+        if last and last[1]:
+            projected = last[1] * ctx / last[0]
+            if projected > DEPTH_TTFT_LIMIT:
+                for c in [d for d in depths if d >= ctx]:
+                    out.write(json.dumps({"config": cfg["name"], "engine": cfg["engine"], "track": cfg["track"],
+                                          "suite": "depth", "label": "code", "ctx_target": c, "cache_state": "cold",
+                                          "sampling": sampling, "error": f"skipped (time budget): projected cold TTFT "
+                                          f"{last[1] * c / last[0]:.0f} s > {DEPTH_TTFT_LIMIT:.0f} s, from "
+                                          f"{last[1]:.0f} s at {last[0]}"}) + "\n")
+                    print(f"  depth {c:>6} SKIPPED (projected cold TTFT {last[1] * c / last[0]:.0f} s)", flush=True)
+                out.flush()
+                return
+        n_reps, n_warm = reps, warm
         for rep in range(reps):
+            if rep >= n_reps:
+                break
             salt = f"cold {time.time_ns()} {rep}"
             msgs = [{"role": "system", "content": "You are a senior software engineer."},
                     {"role": "user", "content": corpus(ctx, tok, salt) + DEPTH_TASK}]
@@ -199,7 +221,16 @@ def suite_depth(cfg, out, reps, sampling, tok, depths, warm):
                         seed=2000 + rep, rep=rep, cache_state="cold", ctx_target=ctx, tok=tok)
             print(f"  depth {ctx:>6} cold rep{rep} pt={r['prompt_tokens']} ttft={r['client_ttft_s'] and round(r['client_ttft_s'], 2)} "
                   f"dec={r.get('client_decode_tok_s')} err={r['error']}", flush=True)
-            if rep < warm:
+            if rep == 0:
+                last = (ctx, r.get("client_ttft_s"))
+                if r.get("client_ttft_s") and r["client_ttft_s"] > DEPTH_SLOW_TTFT:
+                    n_reps, n_warm = 1, 0
+                    out.write(json.dumps({"config": cfg["name"], "engine": cfg["engine"], "track": cfg["track"],
+                                          "suite": "depth", "label": "code", "ctx_target": ctx, "cache_state": "cold",
+                                          "sampling": sampling, "error": f"skipped (time budget): reps 2-{reps} and warm "
+                                          f"repeats, cold TTFT {r['client_ttft_s']:.0f} s > {DEPTH_SLOW_TTFT:.0f} s"}) + "\n")
+                    print(f"  depth {ctx:>6} reduced to n=1 (cold TTFT {r['client_ttft_s']:.0f} s)", flush=True)
+            if rep < n_warm:
                 r = run_one(cfg, out, suite="depth", label="code", messages=msgs, max_tokens=512, sampling=sampling,
                             seed=3000 + rep, rep=rep, cache_state="warm", ctx_target=ctx, tok=tok)
                 print(f"  depth {ctx:>6} warm rep{rep} cached={r['cached_tokens']} ttft={r['client_ttft_s'] and round(r['client_ttft_s'], 3)} "
