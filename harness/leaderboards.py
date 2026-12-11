@@ -1,0 +1,161 @@
+"""Five V2 leaderboards plus the derived rankings, from the same raw records as report.py.
+
+  1. Same-weight Q8        Track A only: every engine runs the identical unsloth UD-Q8_K_XL GGUF
+  2. High-precision formats Tracks A + B: 8-bit-class weights, each engine in its own format
+  3. Max speed             every configuration, any weight format (Q4 included), quality shown next to speed
+  4. Agentic               Track C: Pi coding tasks graded by hidden tests
+  5. Quality-adjusted      decode x public-quality pass rate, only where quality was measured
+
+Derived rankings: long context (cold TTFT at ~125K + decode at depth + 120K needle), memory efficiency
+(decode per GB of peak wired memory). Rates are client-observed and computed from delivered tokens (report.py).
+usage: python harness/leaderboards.py   (writes results/<latest>/LEADERBOARDS.md and summary/leaderboard_*.csv)
+"""
+from __future__ import annotations
+
+import sys
+from pathlib import Path
+
+import pandas as pd
+
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+from report import RES, load, md  # noqa: E402
+
+WEIGHTS = {  # configuration -> weights actually served
+    "llama-prod-mtp": "UD-Q8_K_XL GGUF", "llama-up-nospec": "UD-Q8_K_XL GGUF", "llama-up-mtp": "UD-Q8_K_XL GGUF",
+    "llama-up-dflash2-incoai": "UD-Q8_K_XL GGUF", "llama-up-dflash2-incoai-prob": "UD-Q8_K_XL GGUF",
+    "llama-up-dflash2-radixark": "UD-Q8_K_XL GGUF", "splash-incoai": "UD-Q8_K_XL GGUF",
+    "splash-radixark": "UD-Q8_K_XL GGUF", "splash-incoai-bf16kv": "UD-Q8_K_XL GGUF",
+    "omlx-oq8e-dflash2": "oQ8e (MLX 8-bit)", "omlx-oq8e-nospec": "oQ8e (MLX 8-bit)",
+    "dankattn-prime": "DankAttn Prime pack (8-bit class)", "mtplx-oq": "MTPLX Optimized-Quality (8-bit class)",
+    "tokspur-q4k-speed": "ggml-org Q4_K GGUF", "tokspur-q4k-dflash2": "ggml-org Q4_K GGUF",
+    "tokspur-q4k-direct": "ggml-org Q4_K GGUF", "splash-q4k-incoai": "ggml-org Q4_K GGUF",
+    "llama-up-q4k-mtp": "ggml-org Q4_K GGUF", "llama-up-q4k-nospec": "ggml-org Q4_K GGUF",
+    "mometal-mlx4-dflash2": "mlx-community 4-bit", "omlx-mlx4-dflash2": "mlx-community 4-bit",
+    "uzu-mirai-m": "trymirai M (4-bit class)",
+}
+
+
+def _med(s):
+    s = s.dropna()
+    return float(s.median()) if len(s) else float("nan")
+
+
+def base_metrics(perf, qual, agent, mem):
+    ok = perf[perf.error.isna()]
+    rows = []
+    for (track, cfg), g in ok.groupby(["track", "config"]):
+        dec = g[(g.suite == "decode") & (g.sampling == "sampled")]
+        gre = g[(g.suite == "decode") & (g.sampling == "greedy")]
+        dep = g[(g.suite == "depth") & (g.cache_state == "cold")]
+        deep = dep[dep.ctx_target == dep.ctx_target.max()] if not dep.empty else dep
+        r = {"track": track, "config": cfg, "weights": WEIGHTS.get(cfg, "?"),
+             "decode tok/s": _med(dec.client_decode_tok_s), "n": len(dec),
+             "decode min": dec.client_decode_tok_s.min(), "decode max": dec.client_decode_tok_s.max(),
+             "greedy tok/s": _med(gre.client_decode_tok_s),
+             "TTFT 4K s": _med(dep[dep.ctx_target == 4096].client_ttft_s),
+             "TTFT 32K s": _med(dep[dep.ctx_target == 32768].client_ttft_s),
+             "deepest ctx": int(deep.ctx_target.max()) if not deep.empty else None,
+             "TTFT deepest s": _med(deep.client_ttft_s), "decode at deepest": _med(deep.client_decode_tok_s),
+             "undelivered": int(g.get("undelivered_tokens", pd.Series(dtype=bool)).fillna(False).sum()),
+             "missing tool calls": int(((dec.label == "toolcall") & (dec.tool_calls == 0)).sum()),
+             "loops": int(g.get("loop_suspect", pd.Series(dtype=bool)).fillna(False).sum()),
+             "errors": int(perf[perf.config == cfg].error.notna().sum())}
+        rows.append(r)
+    m = pd.DataFrame(rows)
+    if m.empty:
+        return m
+    if not qual.empty:
+        pub = qual[qual.get("visibility", pd.Series("public", index=qual.index)) == "public"]
+        core = qual[qual.get("visibility", pd.Series("public", index=qual.index)) != "public"]
+        needle = pub[pub.category.astype(str).str.contains("needle", na=False)]
+        for name, src in (("public", pub), ("core", core)):
+            agg = src.groupby("config")["pass"].agg(["sum", "count"])
+            m[f"{name} pass"] = m.config.map(agg["sum"] / agg["count"])
+            m[f"{name} n"] = m.config.map(agg["count"])
+        if not needle.empty:
+            nd = needle[needle.task.astype(str).str.contains("120", na=False)].groupby("config")["pass"].mean()
+            m["needle 120K"] = m.config.map(nd)
+    if not agent.empty:
+        ag = agent.groupby("config").agg(agent_pass=("all_tests_pass", "mean"), agent_n=("all_tests_pass", "size"),
+                                         tampered=("tests_tampered", "sum"))
+        wall = agent.groupby(["config", "task"]).wall_s.median().groupby("config").sum()
+        m["agent pass"] = m.config.map(ag.agent_pass)
+        m["agent n"] = m.config.map(ag.agent_n)
+        m["agent tampered"] = m.config.map(ag.tampered)
+        m["agent wall s (sum of task medians)"] = m.config.map(wall)
+    if not mem.empty and "peak_wired_gb" in mem:
+        m["peak wired GB"] = m.config.map(mem.groupby("config").peak_wired_gb.max())
+        m["swapouts"] = m.config.map(mem.groupby("config").swapouts_delta.max()) if "swapouts_delta" in mem else None
+    return m
+
+
+def fmt(df, cols):
+    out = df[[c for c in cols if c in df]].copy()
+    for c in out:
+        if out[c].dtype.kind == "f":
+            if "pass" in c or c == "needle 120K":
+                out[c] = out[c].map(lambda x: "—" if pd.isna(x) else f"{x:.1%}")
+            else:
+                out[c] = out[c].map(lambda x: "—" if pd.isna(x) else (f"{x:.2f}" if abs(x) < 10 else f"{x:.1f}"))
+    out.insert(0, "#", range(1, len(out) + 1))
+    return out
+
+
+def spread(m):
+    return m["decode tok/s"].map("{:.1f}".format) + " [" + m["decode min"].map("{:.0f}".format) + "–" + \
+        m["decode max"].map("{:.0f}".format) + "] (n=" + m["n"].astype(str) + ")"
+
+
+def main():
+    dates = sorted(p.name for p in RES.iterdir() if p.is_dir() and p.name[:2] == "20")
+    perf, qual, agent, meta, mem = load(dates)
+    out = RES / dates[-1]
+    (out / "summary").mkdir(parents=True, exist_ok=True)
+    m = base_metrics(perf, qual, agent, mem)
+    m = m[m.n > 0].copy()
+    m["decode median [min–max] (n)"] = spread(m)
+    speed_cols = ["config", "weights", "decode median [min–max] (n)", "greedy tok/s", "TTFT 32K s", "TTFT deepest s",
+                  "public pass", "core pass", "agent pass", "undelivered", "missing tool calls", "loops", "errors"]
+    boards = {}
+    boards["1_same_weight_q8"] = ("Same-weight Q8 (Track A: identical UD-Q8_K_XL weights; engine and drafter differ)",
+                                  fmt(m[m.track == "A"].sort_values("decode tok/s", ascending=False), speed_cols))
+    boards["2_high_precision"] = ("High-precision formats (Tracks A + B: 8-bit-class weights, engine-specific formats)",
+                                  fmt(m[m.track.isin(["A", "B"])].sort_values("decode tok/s", ascending=False), speed_cols))
+    boards["3_max_speed"] = ("Max speed (any weight format; Q4 included; quality shown alongside, never hidden)",
+                             fmt(m.sort_values("decode tok/s", ascending=False), speed_cols))
+    if "agent pass" in m:
+        a = m[m["agent pass"].notna()].sort_values(["agent pass", "agent wall s (sum of task medians)"], ascending=[False, True])
+        boards["4_agentic"] = ("Agentic (Track C: Pi, hidden tests; ranked by pass rate, then total wall time)",
+                               fmt(a, ["config", "weights", "agent pass", "agent n", "agent wall s (sum of task medians)",
+                                       "agent tampered", "decode tok/s", "public pass"]))
+    if "public pass" in m:
+        q = m[m["public pass"].notna()].copy()
+        best = q["public pass"].max()
+        q["quality-adjusted tok/s"] = q["decode tok/s"] * q["public pass"]
+        q["quality vs best"] = q["public pass"] - best
+        q = q.sort_values("quality-adjusted tok/s", ascending=False)
+        boards["5_quality_adjusted"] = ("Quality-adjusted (decode x public pass rate; 'vs best' in percentage points)",
+                                        fmt(q, ["config", "weights", "quality-adjusted tok/s", "decode tok/s", "public pass",
+                                                "public n", "quality vs best", "core pass", "agent pass"]))
+    lc = m[m["deepest ctx"].fillna(0) >= 120000].sort_values("TTFT deepest s")
+    boards["r_long_context"] = ("Long context (cold TTFT at the deepest depth ~125K; lower is better)",
+                                fmt(lc, ["config", "weights", "deepest ctx", "TTFT deepest s", "decode at deepest",
+                                         "TTFT 32K s", "needle 120K"]))
+    if "peak wired GB" in m:
+        me = m[m["peak wired GB"].notna()].copy()
+        me["decode per wired GB"] = me["decode tok/s"] / me["peak wired GB"]
+        boards["r_memory_efficiency"] = ("Memory efficiency (decode tok/s per GB of peak wired memory)",
+                                         fmt(me.sort_values("decode per wired GB", ascending=False),
+                                             ["config", "weights", "peak wired GB", "swapouts", "decode tok/s", "decode per wired GB"]))
+    parts = [f"# V2 leaderboards ({', '.join(dates)})\n",
+             "Generated by `harness/leaderboards.py`. Rates: client-observed, sampled T=1.0, thinking off, from delivered "
+             "tokens. Speed ranks never imply equal quality: read the pass columns.\n"]
+    for k, (title, t) in boards.items():
+        t.to_csv(out / "summary" / f"leaderboard_{k}.csv", index=False)
+        parts += [f"\n## {title}\n", md(t)]
+    (out / "LEADERBOARDS.md").write_text("\n".join(parts))
+    print("wrote", out / "LEADERBOARDS.md")
+
+
+if __name__ == "__main__":
+    main()
