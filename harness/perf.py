@@ -75,6 +75,17 @@ DEPTH_TASK = ("\n\n---\nTASK: Using the code above as reference only, write a se
               "helper that prevents duplicate concurrent computation. Output only the code.")
 
 
+def _loop_suspect(text: str) -> bool:
+    """Degenerate repetition: one non-trivial line 5+ times, or one 12-word window 4+ times."""
+    from collections import Counter
+    lines = [x.strip() for x in text.splitlines() if len(x.strip()) > 20]
+    if lines and Counter(lines).most_common(1)[0][1] >= 5:
+        return True
+    w = text.split()
+    g = Counter(" ".join(w[i:i + 12]) for i in range(0, max(0, len(w) - 12)))
+    return bool(g) and g.most_common(1)[0][1] >= 4
+
+
 def tokenizer():
     try:
         from tokenizers import Tokenizer
@@ -128,7 +139,12 @@ def run_one(cfg, out, *, suite, label, messages, max_tokens, sampling, seed, ext
            "local_completion_tokens": len(tok.encode(text, add_special_tokens=False).ids) if tok and text else None,
            "finish_reason": r["finish_reason"], "error": r["error"], "n_deltas": r["n_deltas"],
            "reasoning_chars": len(r["reasoning"]), "content_chars": len(r["content"]), "tool_calls": len(r["tool_calls"]),
-           "client_ttft_s": r["t_first"], "client_total_s": r["t_total"]}
+           "client_ttft_s": r["t_first"], "client_total_s": r["t_total"], "max_tokens": max_tokens,
+           "loop_suspect": _loop_suspect(text),
+           # stopped well before the cap on a workload written to produce long output (tool calls may end early)
+           "early_eos": bool(r["finish_reason"] == "stop" and ct is not None and ct < 0.9 * max_tokens
+                             and suite in ("decode", "depth", "longgen", "e2e") and label != "toolcall"),
+           "incomplete": bool(r["error"] or r["finish_reason"] not in ("stop", "length", "tool_calls"))}
     if r["t_first"] and r["t_last"] and ct and ct > 1 and r["t_last"] > r["t_first"]:
         rec["client_decode_tok_s"] = round((ct - 1) / (r["t_last"] - r["t_first"]), 2)
     if ct and r["t_total"]:
@@ -190,6 +206,41 @@ def suite_depth(cfg, out, reps, sampling, tok, depths, warm):
                       f"dec={r.get('client_decode_tok_s')}", flush=True)
 
 
+LONGGEN = {
+    "prose": "Write a long, detailed technical handbook (aim for at least 9,000 words) on operating a fleet of "
+             "databases in production: replication, backups, failover, upgrades, capacity planning, incident response. "
+             "Use many sections and subsections. Do not stop early.",
+    "python": "Write a large, complete Python 3.12 project in one reply (aim for at least 1,200 lines): a task-queue "
+              "service with a SQLite backend, worker pool, retry policies, a CLI, an HTTP API and a full pytest suite. "
+              "Output every file in full. Do not stop early.",
+}
+
+
+def suite_longgen(cfg, out, sampling, tok, lengths):
+    """Sustained decode: does the speed hold over 1K, 4K and 10K generated tokens? (actual length is recorded;
+    a model may stop before the cap)."""
+    for n in lengths:
+        for cat, task in LONGGEN.items():
+            msgs = [{"role": "system", "content": PREAMBLE}, {"role": "user", "content": task}]
+            r = run_one(cfg, out, suite="longgen", label=cat, messages=msgs, max_tokens=n, sampling=sampling,
+                        seed=4000 + n, rep=0, ctx_target=n, tok=tok)
+            print(f"  longgen {cat:7s} cap={n:>6} ct={r['completion_tokens']} dec={r.get('client_decode_tok_s')} "
+                  f"acc={r.get('acceptance')} err={r['error']}", flush=True)
+
+
+def suite_e2e(cfg, out, reps, sampling, tok, inputs, outputs):
+    """Full end-to-end request latency (client, includes HTTP + prefill + decode) at input x output lengths, cold."""
+    for n_in in inputs:
+        for n_out in outputs:
+            for rep in range(reps):
+                msgs = [{"role": "system", "content": "You are a senior software engineer."},
+                        {"role": "user", "content": corpus(n_in, tok, f"e2e {time.time_ns()} {rep}") + DEPTH_TASK}]
+                r = run_one(cfg, out, suite="e2e", label=f"in{n_in}_out{n_out}", messages=msgs, max_tokens=n_out,
+                            sampling=sampling, seed=5000 + rep, rep=rep, cache_state="cold", ctx_target=n_in, tok=tok)
+                print(f"  e2e in={n_in:>6} out={n_out:>5} rep{rep} total={round(r['client_total_s'], 2)}s ct={r['completion_tokens']} "
+                      f"ttft={r['client_ttft_s'] and round(r['client_ttft_s'], 2)} err={r['error']}", flush=True)
+
+
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("config")
@@ -198,11 +249,14 @@ def main():
     ap.add_argument("--warm", type=int, default=2)
     ap.add_argument("--sampling", default="sampled", choices=list(SAMPLING))
     ap.add_argument("--depths", default="1024,4096,16384,32768,65536,125000")
+    ap.add_argument("--longgen", default="1024,4096,10240")
+    ap.add_argument("--e2e-in", default="1024,8192,32768")
+    ap.add_argument("--e2e-out", default="64,256,1024")
     ap.add_argument("--out", default=None)
     a = ap.parse_args()
     cfg = resolve(a.config)
     tok = tokenizer()
-    if "depth" in a.suite and tok is None:
+    if any(x in a.suite for x in ("depth", "e2e", "longgen")) and tok is None:
         raise SystemExit("depth suite needs the `tokenizers` package and TOKENIZER_JSON in local.toml")
     day = time.strftime("%Y-%m-%d")
     out_dir = Path(a.out) if a.out else RESULTS / day / "raw"
@@ -218,6 +272,11 @@ def main():
         out.write(json.dumps(meta) + "\n")
         if "decode" in a.suite:
             suite_decode(cfg, out, a.reps, a.sampling, tok)
+        if "e2e" in a.suite:
+            suite_e2e(cfg, out, a.reps, a.sampling, tok, [int(x) for x in a.e2e_in.split(",")],
+                      [int(x) for x in a.e2e_out.split(",")])
+        if "longgen" in a.suite:
+            suite_longgen(cfg, out, a.sampling, tok, [int(x) for x in a.longgen.split(",")])
         if "depth" in a.suite:
             suite_depth(cfg, out, a.reps, a.sampling, tok, [int(x) for x in a.depths.split(",")], a.warm)
         out.write(json.dumps({"memory": True, **mw.summary()}) + "\n")

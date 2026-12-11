@@ -69,7 +69,7 @@ def main():
         args_ok = bool(tc) and json.loads(tc[0]["function"]["arguments"]).get("path", "").endswith("app.yaml")
     except Exception:  # noqa: BLE001
         pass
-    c["tool_call"] = {"ok": args_ok and tc[0]["function"]["name"] == "read_file", "calls": tc[:2], "error": r["error"]}
+    c["tool_call"] = {"ok": bool(args_ok and tc and tc[0]["function"]["name"] == "read_file"), "calls": list(tc)[:2], "error": r["error"]}
     if args_ok:
         call = {"id": tc[0].get("id") or "call_1", "type": "function", "function": tc[0]["function"]}
         r2 = chat(cfg, [{"role": "user", "content": "What port does config/app.yaml set? Use the tool."},

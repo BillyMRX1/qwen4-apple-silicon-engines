@@ -147,6 +147,10 @@ def main():
         if a.hold:
             input("engine is up; press Enter to tear down ")
     finally:
+        # Teardown must finish: ignore further signals until production is back (a second SIGTERM/Ctrl-C during
+        # cleanup previously aborted the restore; the guardian caught it, but the session must not rely on that).
+        for sig in (signal.SIGTERM, signal.SIGINT, signal.SIGHUP):
+            signal.signal(sig, signal.SIG_IGN)
         try:
             log["engine_stopped"] = stop(a.config)
         except Exception as e:  # noqa: BLE001  never let teardown errors skip the production restore

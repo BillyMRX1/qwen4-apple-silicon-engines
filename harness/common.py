@@ -73,10 +73,12 @@ def stream_chat(base, body, key=None, timeout=1800, abort_after_s=None):
     except urllib.error.HTTPError as e:
         out["error"] = f"HTTP {e.code}: {e.read()[:500].decode(errors='replace')}"
         out["t_total"] = time.perf_counter() - t0
+        out["tool_calls"] = []
         return out
     except Exception as e:  # noqa: BLE001
         out["error"] = repr(e)
         out["t_total"] = time.perf_counter() - t0
+        out["tool_calls"] = []
         return out
     try:
         for raw in resp:
@@ -278,13 +280,24 @@ def server_pids(port):
     return sorted(set(allp))
 
 
-def wait_http_ok(url, timeout=1800, key=None):
-    t0 = time.time()
+def wait_http_ok(url, timeout=600, key=None, proc=None, auth_grace=60):
+    """Poll `url` until HTTP 200. Always sends the key (harmless when unused).
+    Fails fast when the engine process exits, or when the server answers but keeps refusing the key
+    (401/403 for longer than `auth_grace` seconds), instead of waiting out the whole timeout."""
+    t0, first_auth_reject = time.time(), None
     while time.time() - t0 < timeout:
+        if proc is not None and proc.poll() is not None:
+            raise RuntimeError(f"engine process exited with code {proc.returncode} before becoming healthy")
         try:
             with _req(url, key=key, timeout=5) as r:
                 if r.status == 200:
                     return time.time() - t0
+        except urllib.error.HTTPError as e:
+            if e.code in (401, 403):
+                first_auth_reject = first_auth_reject or time.time()
+                if time.time() - first_auth_reject > auth_grace:
+                    raise RuntimeError(f"{url} answers HTTP {e.code} with the configured key for {auth_grace}s "
+                                       f"(wrong key or health endpoint auth)")
         except Exception:  # noqa: BLE001
             pass
         time.sleep(0.5)

@@ -111,7 +111,8 @@ def _setup(cfg):
         base = Path(cfg["argv"][cfg["argv"].index("--base-path") + 1])
         base.mkdir(parents=True, exist_ok=True)
         (base / "model_settings.json").write_text(json.dumps({"version": 3, "models": {cfg["model_id"]: {
-            "dflash_enabled": True, "dflash_draft_model": os.path.expanduser(cfg["vars"]["RADIXARK_DRAFT_DIR"])}}}, indent=2))
+            "dflash_enabled": True, "trust_remote_code": True,
+            "dflash_draft_model": os.path.expanduser(cfg["vars"]["RADIXARK_DRAFT_DIR"])}}}, indent=2))
         return
     if kind in ("omlx_dflash2", "omlx_nospec"):
         models = Path(cfg["vars"]["WORK"]) / "omlx" / "models"
@@ -122,7 +123,9 @@ def _setup(cfg):
         base = Path(cfg["argv"][cfg["argv"].index("--base-path") + 1])
         base.mkdir(parents=True, exist_ok=True)
         ms = base / "model_settings.json"
-        setting = {"dflash_enabled": kind == "omlx_dflash2"}
+        # trust_remote_code: the checkpoint ships Qwen4 tokenizer/encoder code (reviewed: stdlib, transformers,
+        # tiktoken and tokenizers only; no network, subprocess or eval).
+        setting = {"dflash_enabled": kind == "omlx_dflash2", "trust_remote_code": True}
         if kind == "omlx_dflash2":
             setting["dflash_draft_model"] = os.path.expanduser(cfg["vars"]["RADIXARK_DRAFT_DIR"])
         cur = json.loads(ms.read_text()) if ms.exists() else {"version": 3}
@@ -131,7 +134,7 @@ def _setup(cfg):
         ms.write_text(json.dumps(cur, indent=2))
 
 
-def start(name: str, timeout: int = 1800) -> dict:
+def start(name: str, timeout: int = 600) -> dict:
     cfg = resolve(name)
     if pids_on_port(cfg["port"]):
         raise SystemExit(f"port {cfg['port']} already in use")
@@ -147,11 +150,12 @@ def start(name: str, timeout: int = 1800) -> dict:
         p = subprocess.Popen(cfg["argv"], stdout=log, stderr=subprocess.STDOUT, stdin=subprocess.DEVNULL,
                              env=env, cwd=cfg["state_dir"], start_new_session=True)
     (cfg["state_dir"] / "pgid").write_text(str(p.pid))
+    timeout = int(cfg.get("startup_timeout", timeout))
     try:
-        wait_http_ok(cfg["base"] + cfg["health"], timeout=timeout, key=cfg["key"] if cfg.get("health_auth") else None)
-    except TimeoutError:
+        wait_http_ok(cfg["base"] + cfg["health"], timeout=timeout, key=cfg["key"], proc=p)
+    except (TimeoutError, RuntimeError) as e:
         stop(name)
-        raise SystemExit(f"{name}: not healthy after {timeout}s; see {sanitize(str(cfg['log']))}")
+        raise SystemExit(f"{name}: not healthy: {e}; see {sanitize(str(cfg['log']))}")
     if p.poll() is not None:
         raise SystemExit(f"{name}: launcher exited with {p.returncode}")
     load_s = round(time.time() - t0, 2)
