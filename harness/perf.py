@@ -1,0 +1,228 @@
+"""V2 performance workloads against one running engine configuration (OpenAI-compatible HTTP).
+
+Suites
+  decode : one ~1K-token prompt per content category, 512 output tokens, thinking off.
+           Speculative decoding speed depends on how predictable the text is, so categories are reported separately.
+  depth  : the same coding request on real source code at 1K/4K/16K/32K/64K/128K prompt tokens, thinking off,
+           cold (unique prefix, nothing cached) and warm (identical prompt resent: prefix-cache hit).
+
+Every record keeps three kinds of rate apart (they are never interchangeable):
+  client_*  measured by this client from the SSE stream (TTFT, decode from first to last delta, end-to-end)
+  server_*  reported by the engine itself (llama.cpp `timings`, Splash/llama Prometheus deltas), when available
+Native kernel throughput (engine-internal timers with no HTTP) is not measured here; engines' own bench tools
+are recorded separately and labelled as such.
+
+usage: python harness/perf.py CONFIG [--suite decode,depth] [--reps 3] [--sampling sampled|greedy]
+       [--depths 1024,4096,...] [--out results/<date>/raw]
+"""
+from __future__ import annotations
+
+import argparse
+import json
+import os
+import sys
+import time
+from pathlib import Path
+
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+from common import RESULTS, MemWatch, load_local, prometheus, server_pids, stream_chat, work_dir  # noqa: E402
+from engines import engine_version, resolve  # noqa: E402
+
+SAMPLING = {
+    "sampled": {"temperature": 1.0, "top_p": 0.95, "top_k": 20},  # same as the historical 2026-12-11 runs
+    "greedy": {"temperature": 0.0, "top_k": 1},
+}
+NO_THINK = {"reasoning_effort": "none", "chat_template_kwargs": {"enable_thinking": False}}
+
+PREAMBLE = (
+    "You are a senior engineer working in a large production repository. Follow the instructions exactly. "
+    "Write complete, working output with no placeholders and no commentary outside what is asked for.\n\n"
+    "Project conventions:\n"
+    + "".join(f"- Rule {i}: keep functions small, name things for what they do, handle errors explicitly, "
+              f"log at boundaries, and test every public behaviour (area {i}).\n" for i in range(1, 25))
+)
+
+CATEGORIES = {
+    "prose": "Write a detailed technical article (at least 600 words) explaining how a write-ahead log makes a "
+             "database crash-safe, covering fsync ordering, checkpoints, torn pages and recovery.",
+    "python": "Write a complete Python 3.12 module implementing an asyncio-based rate-limited HTTP fetcher with a "
+              "token bucket, retries with jittered exponential backoff, per-host concurrency limits, structured "
+              "logging, type hints and docstrings, followed by pytest tests.",
+    "csharp": "Write a complete C# (.NET 9) Unity-style inventory system: an `Inventory` class with stackable "
+              "items, weight limits, events for add/remove/change, JSON save/load with System.Text.Json, and "
+              "NUnit tests.",
+    "rust": "Write a complete Rust 2024 crate `lru_ttl` implementing a thread-safe LRU cache with per-entry TTL "
+            "using `parking_lot`, with doc comments, a builder, and unit tests.",
+    "json": "Produce a JSON array of 25 realistic customer orders. Each order has id, customer {id, name, email, "
+            "country}, items [{sku, name, qty, unit_price}], currency, status, created_at (ISO 8601) and "
+            "shipping {method, cost, address}. Output only the JSON.",
+    "reasoning": "Solve step by step, showing all work: a warehouse has 7 conveyor belts with different speeds "
+                 "and failure probabilities (invent precise numbers and state them). Compute expected daily "
+                 "throughput, the best maintenance schedule under a 3-belt-per-day limit, and justify it.",
+    "toolcall": "Plan the migration of a 12-service system from VM hosts to containers. For each service, call "
+                "the `create_ticket` tool once with a precise title, estimate, dependencies and acceptance "
+                "criteria. Call the tool for all 12 services.",
+}
+TOOLS = [{"type": "function", "function": {
+    "name": "create_ticket", "description": "Create a migration ticket",
+    "parameters": {"type": "object", "required": ["title", "estimate_days", "depends_on", "acceptance"],
+                   "properties": {"title": {"type": "string"}, "estimate_days": {"type": "number"},
+                                  "depends_on": {"type": "array", "items": {"type": "string"}},
+                                  "acceptance": {"type": "array", "items": {"type": "string"}}}}}}]
+
+DEPTH_TASK = ("\n\n---\nTASK: Using the code above as reference only, write a self-contained Python 3 module "
+              "implementing a thread-safe bounded LRU cache with per-entry TTL and a get_or_compute(key, fn) "
+              "helper that prevents duplicate concurrent computation. Output only the code.")
+
+
+def tokenizer():
+    try:
+        from tokenizers import Tokenizer
+    except ImportError:
+        return None
+    p = load_local().get("vars", {}).get("TOKENIZER_JSON")
+    return Tokenizer.from_file(os.path.expanduser(p)) if p else None
+
+
+def corpus(n_tokens: int, tok, salt: str) -> str:
+    """Real, public source code (llama.cpp at the pinned clone) trimmed to n_tokens by the Qwen4 tokenizer."""
+    root = Path(os.path.expanduser(load_local()["vars"].get("CORPUS_DIR", "")))
+    files = sorted(p for d in ("src", "common", "tools/server", "ggml/src") for p in (root / d).rglob("*")
+                   if p.suffix in (".cpp", ".h", ".c") and p.is_file())
+    parts, total = [f"[{salt}]\n"], 0
+    for p in files:
+        chunk = f"\n// ==== FILE: {p.relative_to(root)} ====\n" + p.read_text(errors="replace")
+        ids = tok.encode(chunk, add_special_tokens=False).ids
+        if total + len(ids) >= n_tokens:
+            parts.append(tok.decode(ids[: n_tokens - total]))
+            break
+        parts.append(chunk)
+        total += len(ids)
+    return "".join(parts)
+
+
+def server_snapshot(cfg):
+    if cfg["engine"] in ("Splash", "llama.cpp"):
+        return prometheus(cfg["base"], cfg["key"])
+    return {}
+
+
+def delta(a: dict, b: dict) -> dict:
+    return {k: round(b[k] - a.get(k, 0), 4) for k in b if isinstance(b[k], (int, float)) and b[k] != a.get(k, 0)}
+
+
+def run_one(cfg, out, *, suite, label, messages, max_tokens, sampling, seed, extra=None, rep=0, cache_state=None,
+            ctx_target=None, tok=None):
+    body = {"model": cfg["model_id"], "messages": messages, "max_tokens": max_tokens, "seed": seed,
+            **SAMPLING[sampling], **NO_THINK, **(extra or {})}
+    pre = server_snapshot(cfg)
+    r = stream_chat(cfg["base"], body, cfg["key"])
+    post = server_snapshot(cfg)
+    u = r.get("usage") or {}
+    pt, ct = u.get("prompt_tokens"), u.get("completion_tokens")
+    cached = (u.get("prompt_tokens_details") or {}).get("cached_tokens")
+    text = r["reasoning"] + r["content"] + "".join(t["function"]["arguments"] for t in r["tool_calls"])
+    rec = {"config": cfg["name"], "engine": cfg["engine"], "track": cfg["track"], "suite": suite, "label": label,
+           "rep": rep, "sampling": sampling, "seed": seed, "cache_state": cache_state, "ctx_target": ctx_target,
+           "prompt_tokens": pt, "completion_tokens": ct, "cached_tokens": cached,
+           "local_completion_tokens": len(tok.encode(text, add_special_tokens=False).ids) if tok and text else None,
+           "finish_reason": r["finish_reason"], "error": r["error"], "n_deltas": r["n_deltas"],
+           "reasoning_chars": len(r["reasoning"]), "content_chars": len(r["content"]), "tool_calls": len(r["tool_calls"]),
+           "client_ttft_s": r["t_first"], "client_total_s": r["t_total"]}
+    if r["t_first"] and r["t_last"] and ct and ct > 1 and r["t_last"] > r["t_first"]:
+        rec["client_decode_tok_s"] = round((ct - 1) / (r["t_last"] - r["t_first"]), 2)
+    if ct and r["t_total"]:
+        rec["client_e2e_tok_s"] = round(ct / r["t_total"], 2)
+    if r["t_first"] and pt:
+        rec["client_prefill_tok_s"] = round((pt - (cached or 0)) / r["t_first"], 1)
+    if r["timings"]:
+        t = r["timings"]
+        rec["server_timings"] = t
+        rec["server_decode_tok_s"] = t.get("predicted_per_second")
+        rec["server_prefill_tok_s"] = t.get("prompt_per_second")
+        if t.get("draft_n"):
+            rec["server_draft_n"], rec["server_draft_accepted"] = t.get("draft_n"), t.get("draft_n_accepted")
+    if r["server_extra"]:
+        rec["server_extra"] = r["server_extra"]
+    if sampling == "greedy":  # kept for exactness checks (same weights + greedy => text should match across engines)
+        import hashlib
+        rec["text_sha256"] = hashlib.sha256(text.encode()).hexdigest()
+        rec["text"] = text[:6000]
+    d = delta(pre, post)
+    if d:
+        rec["server_counters_delta"] = d
+    drafted = next((v for k, v in d.items() if k.startswith("splash_drafted_tokens_total")), None)
+    accepted = next((v for k, v in d.items() if k.startswith("splash_accepted_draft_tokens_total")), None)
+    if drafted:
+        rec["server_draft_n"], rec["server_draft_accepted"] = drafted, accepted
+    if rec.get("server_draft_n"):
+        rec["acceptance"] = round(rec["server_draft_accepted"] / rec["server_draft_n"], 3)
+    out.write(json.dumps(rec) + "\n")
+    out.flush()
+    return rec
+
+
+def suite_decode(cfg, out, reps, sampling, tok):
+    for rep in range(reps):
+        for cat, task in CATEGORIES.items():
+            msgs = [{"role": "system", "content": PREAMBLE}, {"role": "user", "content": task}]
+            extra = {"tools": TOOLS} if cat == "toolcall" else None
+            r = run_one(cfg, out, suite="decode", label=cat, messages=msgs, max_tokens=512, sampling=sampling,
+                        seed=1000 + rep, extra=extra, rep=rep, tok=tok)
+            print(f"  decode {cat:9s} rep{rep} ct={r['completion_tokens']} dec={r.get('client_decode_tok_s')} "
+                  f"acc={r.get('acceptance')} err={r['error']}", flush=True)
+
+
+def suite_depth(cfg, out, reps, sampling, tok, depths, warm):
+    for ctx in depths:
+        for rep in range(reps):
+            salt = f"cold {time.time_ns()} {rep}"
+            msgs = [{"role": "system", "content": "You are a senior software engineer."},
+                    {"role": "user", "content": corpus(ctx, tok, salt) + DEPTH_TASK}]
+            r = run_one(cfg, out, suite="depth", label="code", messages=msgs, max_tokens=512, sampling=sampling,
+                        seed=2000 + rep, rep=rep, cache_state="cold", ctx_target=ctx, tok=tok)
+            print(f"  depth {ctx:>6} cold rep{rep} pt={r['prompt_tokens']} ttft={r['client_ttft_s'] and round(r['client_ttft_s'], 2)} "
+                  f"dec={r.get('client_decode_tok_s')} err={r['error']}", flush=True)
+            if rep < warm:
+                r = run_one(cfg, out, suite="depth", label="code", messages=msgs, max_tokens=512, sampling=sampling,
+                            seed=3000 + rep, rep=rep, cache_state="warm", ctx_target=ctx, tok=tok)
+                print(f"  depth {ctx:>6} warm rep{rep} cached={r['cached_tokens']} ttft={r['client_ttft_s'] and round(r['client_ttft_s'], 3)} "
+                      f"dec={r.get('client_decode_tok_s')}", flush=True)
+
+
+def main():
+    ap = argparse.ArgumentParser()
+    ap.add_argument("config")
+    ap.add_argument("--suite", default="decode,depth")
+    ap.add_argument("--reps", type=int, default=3)
+    ap.add_argument("--warm", type=int, default=2)
+    ap.add_argument("--sampling", default="sampled", choices=list(SAMPLING))
+    ap.add_argument("--depths", default="1024,4096,16384,32768,65536,125000")
+    ap.add_argument("--out", default=None)
+    a = ap.parse_args()
+    cfg = resolve(a.config)
+    tok = tokenizer()
+    if "depth" in a.suite and tok is None:
+        raise SystemExit("depth suite needs the `tokenizers` package and TOKENIZER_JSON in local.toml")
+    day = time.strftime("%Y-%m-%d")
+    out_dir = Path(a.out) if a.out else RESULTS / day / "raw"
+    out_dir.mkdir(parents=True, exist_ok=True)
+    stamp = time.strftime("%H%M%S")
+    path = out_dir / f"perf_{a.config}_{a.sampling}_{stamp}.jsonl"
+    mem_path = work_dir() / "mem" / f"perf_{a.config}_{stamp}.jsonl"
+    mem_path.parent.mkdir(parents=True, exist_ok=True)
+    meta = {"meta": True, "config": a.config, "engine": cfg["engine"], "track": cfg["track"], "label": cfg["label"],
+            "version": engine_version(cfg), "sampling": SAMPLING[a.sampling], "thinking": "off", "suites": a.suite,
+            "reps": a.reps, "started": time.strftime("%FT%T%z")}
+    with open(path, "w") as out, MemWatch(mem_path, lambda: server_pids(cfg["port"])) as mw:
+        out.write(json.dumps(meta) + "\n")
+        if "decode" in a.suite:
+            suite_decode(cfg, out, a.reps, a.sampling, tok)
+        if "depth" in a.suite:
+            suite_depth(cfg, out, a.reps, a.sampling, tok, [int(x) for x in a.depths.split(",")], a.warm)
+        out.write(json.dumps({"memory": True, **mw.summary()}) + "\n")
+    print("WROTE", path)
+
+
+if __name__ == "__main__":
+    main()

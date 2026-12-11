@@ -1,0 +1,34 @@
+# Copy to local.toml (git-ignored) and point at your own files. Nothing here is downloaded by the harness.
+[paths]
+work_dir = "~/.cache/asl-bench-v2"          # logs, isolated engine state, transcripts (never committed)
+
+[vars]
+Q8_GGUF_DIR = "/path/to/unsloth/Qwen4-35B-A3B-GGUF/UD-Q8_K_XL"
+Q8_GGUF_FIRST = "/path/to/UD-Q8_K_XL/Qwen4-35B-A3B-UD-Q8_K_XL-00001-of-00002.gguf"
+MMPROJ = "/path/to/mmproj-F16.gguf"
+MTP_GGUF = "/path/to/mtp-Qwen4-35B-A3B-Q8_0.gguf"
+INCOAI_DRAFT_DIR = "/path/to/incoai/Qwen4-35B-A3B-DFlash2"
+RADIXARK_DRAFT_DIR = "/path/to/RadixArk/Qwen4-35B-A3B-Dflash2"
+INCOAI_DRAFT_GGUF = "/path/to/converted/incoai-dflash2-bf16.gguf"
+RADIXARK_DRAFT_GGUF = "/path/to/converted/radixark-dflash2-bf16.gguf"
+OQ8E_DIR = "/path/to/mlx-community/Qwen4-35B-A3B-oQ8e-mtp"
+PRIME_DIR = "/path/to/Dankpaws/Qwen4-35B-A3B-DankAttn-Prime"
+MTPLX_OQ_DIR = "/path/to/Youssofal/Qwen4-35B-A3B-MTPLX-Optimized-Quality"
+TOKENIZER_JSON = "/path/to/qwen4/tokenizer.json"
+LLAMA_PROD_BIN = "/path/to/llama-server"
+LLAMA_UP_BIN = "/path/to/llama.cpp/build/bin/llama-server"
+SPLASH_BIN = "/opt/homebrew/bin/splash"
+OMLX_BIN = "/path/to/venv/bin/omlx"
+DANKATTN_BIN = "/path/to/dankattn/bin/dankattn"
+MTPLX_BIN = "/path/to/venv/bin/mtplx"
+PI_BIN = "/path/to/pi"
+CORPUS_DIR = "/path/to/llama.cpp (pinned public clone used as the long-context corpus)"
+
+[production]
+# Optional: commands to stop and restore a production inference server around each experiment, so two large
+# models are never resident at once. Leave empty if you have no production server.
+preflight = ""   # must print JSON jobs; the session refuses to start if any is "running"/"queued"
+stop = ""
+start = ""
+health = ""
+port = 0

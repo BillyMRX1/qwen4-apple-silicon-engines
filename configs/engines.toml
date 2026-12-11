@@ -1,0 +1,199 @@
+# V2 engine registry: one entry per benchmarked configuration.
+#
+# `{PLACEHOLDERS}` are filled from v2/configs/local.toml (git-ignored, see local.example.toml), plus:
+#   {PORT} the configuration's port   {CTX} context capacity   {KEY_FILE} a throwaway per-run API key file
+#   {WORK} the local work dir (logs, isolated engine state)
+#
+# `track`: A = same target weights as production (unsloth UD-Q8_K_XL GGUF);
+#          B = 8-bit-class weights in the engine's own format (never mixed with Track A in rankings).
+# `health`: URL path polled until HTTP 200 (with the key when `health_auth = true`).
+# `key_env`: the engine reads its API key from this environment variable instead of argv (never in `ps`).
+# Context: every new run uses 262,144 tokens (enough for the 128K depth with headroom). Historical runs used
+# 131,072 (Splash D) and 1,048,576 (Splash P, llama A); see results/historical.
+
+[defaults]
+ctx = 262144
+model_id = "qwen4"
+
+# ---------------------------------------------------------------- Track A: llama.cpp
+
+[engines.llama-prod-mtp]
+track = "A"
+engine = "llama.cpp"
+label = "llama.cpp (production Unsloth build) + MTP"
+version_cmd = ["{LLAMA_PROD_BIN}", "--version"]
+port = 18610
+health = "/health"
+argv = ["{LLAMA_PROD_BIN}", "--host", "127.0.0.1", "--port", "{PORT}", "--model", "{Q8_GGUF_FIRST}",
+        "--alias", "qwen4", "--ctx-size", "{CTX}", "--parallel", "2", "--kv-unified",
+        "--cache-type-k", "q8_0", "--cache-type-v", "q8_0", "--cache-ram", "24576", "--flash-attn", "on", "--fit", "off", "--n-gpu-layers", "99",
+        "--no-context-shift", "--jinja", "--reasoning", "on", "--reasoning-effort", "high", "--metrics", "--log-colors", "off",
+        "--spec-type", "draft-mtp", "--model-draft", "{MTP_GGUF}", "--spec-draft-n-max", "3",
+        "--cache-type-k-draft", "q8_0", "--cache-type-v-draft", "q8_0",
+        "--mmproj", "{MMPROJ}", "--image-max-tokens", "2048", "--api-key-file", "{KEY_FILE}"]
+
+[engines.llama-up-nospec]
+track = "A"
+engine = "llama.cpp"
+label = "llama.cpp b13170, no speculation"
+version_cmd = ["{LLAMA_UP_BIN}", "--version"]
+port = 18611
+health = "/health"
+argv = ["{LLAMA_UP_BIN}", "--host", "127.0.0.1", "--port", "{PORT}", "--model", "{Q8_GGUF_FIRST}",
+        "--alias", "qwen4", "--ctx-size", "{CTX}", "--parallel", "2", "--kv-unified",
+        "--cache-type-k", "q8_0", "--cache-type-v", "q8_0", "--cache-ram", "24576", "--flash-attn", "on", "--fit", "off", "--n-gpu-layers", "99",
+        "--no-context-shift", "--jinja", "--reasoning", "on", "--reasoning-effort", "high", "--metrics", "--log-colors", "off",
+        "--mmproj", "{MMPROJ}", "--image-max-tokens", "2048", "--api-key-file", "{KEY_FILE}"]
+
+[engines.llama-up-mtp]
+track = "A"
+engine = "llama.cpp"
+label = "llama.cpp b13170 + MTP (n_max 3)"
+version_cmd = ["{LLAMA_UP_BIN}", "--version"]
+port = 18612
+health = "/health"
+argv = ["{LLAMA_UP_BIN}", "--host", "127.0.0.1", "--port", "{PORT}", "--model", "{Q8_GGUF_FIRST}",
+        "--alias", "qwen4", "--ctx-size", "{CTX}", "--parallel", "2", "--kv-unified",
+        "--cache-type-k", "q8_0", "--cache-type-v", "q8_0", "--cache-ram", "24576", "--flash-attn", "on", "--fit", "off", "--n-gpu-layers", "99",
+        "--no-context-shift", "--jinja", "--reasoning", "on", "--reasoning-effort", "high", "--metrics", "--log-colors", "off",
+        "--spec-type", "draft-mtp", "--model-draft", "{MTP_GGUF}", "--spec-draft-n-max", "3",
+        "--cache-type-k-draft", "q8_0", "--cache-type-v-draft", "q8_0",
+        "--mmproj", "{MMPROJ}", "--image-max-tokens", "2048", "--api-key-file", "{KEY_FILE}"]
+
+[engines.llama-up-dflash2-incoai]
+track = "A"
+engine = "llama.cpp"
+label = "llama.cpp b13170 + DFlash2 (incoai draft, the same draft Splash uses)"
+version_cmd = ["{LLAMA_UP_BIN}", "--version"]
+port = 18613
+health = "/health"
+argv = ["{LLAMA_UP_BIN}", "--host", "127.0.0.1", "--port", "{PORT}", "--model", "{Q8_GGUF_FIRST}",
+        "--alias", "qwen4", "--ctx-size", "{CTX}", "--parallel", "2", "--kv-unified",
+        "--cache-type-k", "q8_0", "--cache-type-v", "q8_0", "--cache-ram", "24576", "--flash-attn", "on", "--fit", "off", "--n-gpu-layers", "99",
+        "--no-context-shift", "--jinja", "--reasoning", "on", "--reasoning-effort", "high", "--metrics", "--log-colors", "off",
+        "--model-draft", "{INCOAI_DRAFT_GGUF}", "--spec-type", "draft-dflash2", "--spec-draft-n-max", "7",
+        "--mmproj", "{MMPROJ}", "--image-max-tokens", "2048", "--api-key-file", "{KEY_FILE}"]
+
+[engines.llama-up-dflash2-radixark]
+track = "A"
+engine = "llama.cpp"
+label = "llama.cpp b13170 + DFlash2 (RadixArk draft)"
+version_cmd = ["{LLAMA_UP_BIN}", "--version"]
+port = 18614
+health = "/health"
+argv = ["{LLAMA_UP_BIN}", "--host", "127.0.0.1", "--port", "{PORT}", "--model", "{Q8_GGUF_FIRST}",
+        "--alias", "qwen4", "--ctx-size", "{CTX}", "--parallel", "2", "--kv-unified",
+        "--cache-type-k", "q8_0", "--cache-type-v", "q8_0", "--cache-ram", "24576", "--flash-attn", "on", "--fit", "off", "--n-gpu-layers", "99",
+        "--no-context-shift", "--jinja", "--reasoning", "on", "--reasoning-effort", "high", "--metrics", "--log-colors", "off",
+        "--model-draft", "{RADIXARK_DRAFT_GGUF}", "--spec-type", "draft-dflash2", "--spec-draft-n-max", "7",
+        "--mmproj", "{MMPROJ}", "--image-max-tokens", "2048", "--api-key-file", "{KEY_FILE}"]
+
+# ---------------------------------------------------------------- Track A: Splash
+
+[engines.splash-incoai]
+track = "A"
+engine = "Splash"
+label = "Splash 1.8.0 + DFlash2 (incoai draft), int8 KV (production configuration)"
+version_cmd = ["{SPLASH_BIN}", "--version"]
+port = 18620
+health = "/ready"
+key_env = "SPLASH_API_KEY"
+argv = ["{SPLASH_BIN}", "serve", "--model", "unsloth/Qwen4-35B-A3B-GGUF", "--model-dir", "{Q8_GGUF_DIR}",
+        "--mmproj", "{MMPROJ}", "--draft-model", "{INCOAI_DRAFT_DIR}", "--offline",
+        "--host", "127.0.0.1", "--port", "{PORT}", "--no-webui", "--max-context", "{CTX}",
+        "--kv-format", "int8", "--max-concurrent-requests", "2", "--idle-release", "off",
+        "--served-model-name", "qwen4", "--announce-served-name"]
+
+[engines.splash-radixark]
+track = "A"
+engine = "Splash"
+label = "Splash 1.8.0 + DFlash2 (RadixArk draft), int8 KV"
+version_cmd = ["{SPLASH_BIN}", "--version"]
+port = 18621
+health = "/ready"
+key_env = "SPLASH_API_KEY"
+argv = ["{SPLASH_BIN}", "serve", "--model", "unsloth/Qwen4-35B-A3B-GGUF", "--model-dir", "{Q8_GGUF_DIR}",
+        "--mmproj", "{MMPROJ}", "--draft-model", "{RADIXARK_DRAFT_DIR}", "--offline",
+        "--host", "127.0.0.1", "--port", "{PORT}", "--no-webui", "--max-context", "{CTX}",
+        "--kv-format", "int8", "--max-concurrent-requests", "2", "--idle-release", "off",
+        "--served-model-name", "qwen4", "--announce-served-name"]
+
+[engines.splash-incoai-bf16kv]
+track = "A"
+engine = "Splash"
+label = "Splash 1.8.0 + DFlash2 (incoai draft), bf16 KV"
+version_cmd = ["{SPLASH_BIN}", "--version"]
+port = 18622
+health = "/ready"
+key_env = "SPLASH_API_KEY"
+argv = ["{SPLASH_BIN}", "serve", "--model", "unsloth/Qwen4-35B-A3B-GGUF", "--model-dir", "{Q8_GGUF_DIR}",
+        "--mmproj", "{MMPROJ}", "--draft-model", "{INCOAI_DRAFT_DIR}", "--offline",
+        "--host", "127.0.0.1", "--port", "{PORT}", "--no-webui", "--max-context", "{CTX}",
+        "--kv-format", "bf16", "--max-concurrent-requests", "2", "--idle-release", "off",
+        "--served-model-name", "qwen4", "--announce-served-name"]
+
+# ---------------------------------------------------------------- Track B: 8-bit-class, engine-specific formats
+
+[engines.omlx-oq8e-dflash2]
+track = "B"
+engine = "oMLX"
+label = "oMLX 0.8.6rc1, oQ8e (8-bit) + DFlash2 (RadixArk draft)"
+version_cmd = ["{OMLX_BIN}", "--version"]
+port = 18630
+health = "/health"
+health_auth = true
+model_id = "Qwen4-35B-A3B-oQ8e-mtp"
+argv = ["{OMLX_BIN}", "serve", "--model-dir", "{WORK}/omlx/models", "--base-path", "{WORK}/omlx/base-dflash2",
+        "--host", "127.0.0.1", "--port", "{PORT}", "--max-concurrent-requests", "2",
+        "--api-key", "@KEY", "--headless"]
+setup = "omlx_dflash2"
+
+[engines.omlx-oq8e-nospec]
+track = "B"
+engine = "oMLX"
+label = "oMLX 0.8.6rc1, oQ8e (8-bit), no speculation"
+version_cmd = ["{OMLX_BIN}", "--version"]
+port = 18631
+health = "/health"
+health_auth = true
+model_id = "Qwen4-35B-A3B-oQ8e-mtp"
+argv = ["{OMLX_BIN}", "serve", "--model-dir", "{WORK}/omlx/models", "--base-path", "{WORK}/omlx/base-nospec",
+        "--host", "127.0.0.1", "--port", "{PORT}", "--max-concurrent-requests", "2",
+        "--api-key", "@KEY", "--headless"]
+setup = "omlx_nospec"
+
+[engines.dankattn-prime]
+track = "B"
+engine = "DankAttn"
+label = "DankAttn v2026.12.10, Prime pack (8-bit + FP16) + DFlash2 + MTP"
+version_cmd = ["{DANKATTN_BIN}", "doctor"]
+port = 18640
+health = "/health"
+key_env = "DANKATTN_API_KEY"
+argv = ["{DANKATTN_BIN}", "run", "{PRIME_DIR}", "--port", "{PORT}", "--cap", "{CTX}"]
+
+[engines.mtplx-oq]
+track = "B"
+engine = "MTPLX"
+label = "MTPLX 3.0.0, Optimized-Quality pack (8-bit), lossless defaults"
+version_cmd = ["{MTPLX_BIN}", "--version"]
+port = 18650
+health = "/health"
+model_id = "auto"
+argv = ["{MTPLX_BIN}", "serve", "--model", "{MTPLX_OQ_DIR}", "--host", "127.0.0.1", "--port", "{PORT}",
+        "--context-window", "{CTX}", "--api-key-file", "{KEY_FILE}", "--yes"]
+
+[engines.llama-up-dflash2-incoai-prob]
+track = "A"
+engine = "llama.cpp"
+label = "llama.cpp b13170 + DFlash2 (incoai draft), probabilistic draft sampling"
+version_cmd = ["{LLAMA_UP_BIN}", "--version"]
+port = 18615
+health = "/health"
+argv = ["{LLAMA_UP_BIN}", "--host", "127.0.0.1", "--port", "{PORT}", "--model", "{Q8_GGUF_FIRST}",
+        "--alias", "qwen4", "--ctx-size", "{CTX}", "--parallel", "2", "--kv-unified",
+        "--cache-type-k", "q8_0", "--cache-type-v", "q8_0", "--cache-ram", "24576", "--flash-attn", "on", "--fit", "off", "--n-gpu-layers", "99",
+        "--no-context-shift", "--jinja", "--reasoning", "on", "--reasoning-effort", "high", "--metrics", "--log-colors", "off",
+        "--model-draft", "{INCOAI_DRAFT_GGUF}", "--spec-type", "draft-dflash2", "--spec-draft-n-max", "7",
+        "--spec-draft-sampling", "probabilistic",
+        "--mmproj", "{MMPROJ}", "--image-max-tokens", "2048", "--api-key-file", "{KEY_FILE}"]

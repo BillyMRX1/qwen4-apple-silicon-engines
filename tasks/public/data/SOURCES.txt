@@ -1,0 +1,4 @@
+openai/human-eval MIT b9453e8f1865df0a0057a1383767caa400acfbcf
+openai/grade-school-math MIT 3101c7d5072418e28b9008a6636bde82a006892c
+b796127e635a67f93fb35c04f4cb03cf06f38c8072ee7cee8833d7bee06979ef  v2/tasks/public/data/HumanEval.jsonl.gz
+3730d312f6e3440559ace48831e51066acaca737f6eabec99bccb9e4b3c39d14  v2/tasks/public/data/gsm8k_test.jsonl

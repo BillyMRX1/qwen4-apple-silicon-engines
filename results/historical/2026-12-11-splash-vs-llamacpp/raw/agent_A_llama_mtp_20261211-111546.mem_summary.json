@@ -1,0 +1,18 @@
+{
+ "n_samples": 37,
+ "peak_wired_gb": 73.49,
+ "peak_server_rss_gb": 74.09,
+ "peak_gpu_inuse_sys_gb": 65.14,
+ "peak_compressor_gb": 27.21,
+ "min_free_gb": 0.11,
+ "swap_used_gb_start": 26.95,
+ "swap_used_gb_end": 26.94,
+ "swapins_delta": 488,
+ "swapouts_delta": 0,
+ "pageouts_delta": 3,
+ "pressure_levels": [
+  "normal",
+  "warn"
+ ],
+ "gpu_util_mean_pct": 95.6
+}

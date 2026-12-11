@@ -1,0 +1,210 @@
+"""Aggregate V2 raw records into tables, charts and three separate leaderboards.
+
+Reads   v2/results/<date>/raw/{perf,quality,agent}_*.jsonl  (never the historical folder)
+Writes  v2/results/<date>/summary/*.csv, v2/results/<date>/REPORT_TABLES.md, v2/charts/*.png
+
+Statistics: median, min-max and n for every cell; nothing is reported from a single best run.
+Track A (same target weights) and Track B (engine-specific 8-bit formats) are never ranked together.
+usage: python harness/report.py [DATE ...]   (needs pandas + matplotlib: the repo's .venv-analysis)
+"""
+from __future__ import annotations
+
+import itertools
+import json
+import sys
+from pathlib import Path
+
+import pandas as pd
+
+V2 = Path(__file__).resolve().parent.parent
+RES = V2 / "results"
+CHARTS = V2 / "charts"
+CATS = ["prose", "python", "csharp", "rust", "json", "reasoning", "toolcall"]
+
+
+def load(dates):
+    perf, qual, agent, meta, mem = [], [], [], [], []
+    for d in dates:
+        for p in sorted((RES / d / "raw").glob("*.jsonl")):
+            for line in p.read_text().splitlines():
+                r = json.loads(line)
+                r["_file"] = p.name
+                if r.get("meta"):
+                    meta.append(r)
+                elif r.get("memory"):
+                    r["kind"] = p.name.split("_")[0]
+                    r["config"] = p.name.split("_", 1)[1].rsplit("_", 2)[0] if r["kind"] == "perf" else p.name.split("_", 1)[1].rsplit("_", 1)[0]
+                    mem.append(r)
+                elif p.name.startswith("perf_"):
+                    perf.append(r)
+                elif p.name.startswith("quality_"):
+                    qual.append(r)
+                elif p.name.startswith("agent_"):
+                    agent.append(r)
+    return [pd.DataFrame(x) for x in (perf, qual, agent, meta, mem)]
+
+
+def cell(s: pd.Series, fmt="{:.1f}"):
+    s = s.dropna()
+    if s.empty:
+        return "—"
+    if len(s) == 1:
+        return fmt.format(s.iloc[0]) + " (n=1)"
+    return f"{fmt.format(s.median())} [{fmt.format(s.min())}–{fmt.format(s.max())}] (n={len(s)})"
+
+
+def md(df: pd.DataFrame) -> str:
+    if df.empty:
+        return "_no data_\n"
+    cols = list(df.columns)
+    out = ["| " + " | ".join(map(str, cols)) + " |", "|" + "---|" * len(cols)]
+    for _, row in df.iterrows():
+        out.append("| " + " | ".join(str(row[c]) for c in cols) + " |")
+    return "\n".join(out) + "\n"
+
+
+def decode_table(perf, sampling):
+    d = perf[(perf.suite == "decode") & (perf.sampling == sampling) & perf.error.isna()]
+    rows = []
+    for (track, cfg), g in d.groupby(["track", "config"]):
+        row = {"track": track, "config": cfg, "all (median)": cell(g.client_decode_tok_s)}
+        for c in CATS:
+            row[c] = cell(g[g.label == c].client_decode_tok_s)
+        row["acceptance"] = cell(g.get("acceptance", pd.Series(dtype=float)), "{:.2f}")
+        row["_sort"] = g.client_decode_tok_s.median()
+        rows.append(row)
+    t = pd.DataFrame(rows)
+    return t.sort_values(["track", "_sort"], ascending=[True, False]).drop(columns="_sort") if not t.empty else t
+
+
+def depth_table(perf):
+    d = perf[(perf.suite == "depth") & perf.error.isna()]
+    rows = []
+    for (track, cfg, ctx), g in d.groupby(["track", "config", "ctx_target"]):
+        cold, warm = g[g.cache_state == "cold"], g[g.cache_state == "warm"]
+        rows.append({"track": track, "config": cfg, "ctx": int(ctx),
+                     "prompt tok": int(cold.prompt_tokens.median()) if not cold.empty else "—",
+                     "cold TTFT s": cell(cold.client_ttft_s, "{:.2f}"),
+                     "prefill tok/s (client)": cell(cold.client_prefill_tok_s, "{:.0f}"),
+                     "warm TTFT s": cell(warm.client_ttft_s, "{:.3f}"),
+                     "warm cached tok": cell(warm.cached_tokens, "{:.0f}"),
+                     "decode at depth tok/s": cell(cold.client_decode_tok_s)})
+    return pd.DataFrame(rows).sort_values(["track", "config", "ctx"]) if rows else pd.DataFrame()
+
+
+def exactness(perf):
+    """Greedy, same prompt: do different Track A configurations produce identical text?"""
+    g = perf[(perf.sampling == "greedy") & (perf.track == "A") & perf.get("text_sha256", pd.Series(dtype=str)).notna()] \
+        if "text_sha256" in perf else pd.DataFrame()
+    if g.empty:
+        return pd.DataFrame()
+    piv = g.pivot_table(index="label", columns="config", values="text_sha256", aggfunc="first")
+    rows = []
+    for a, b in itertools.combinations(piv.columns, 2):
+        both = piv[[a, b]].dropna()
+        if len(both):
+            rows.append({"config A": a, "config B": b, "identical": f"{int((both[a] == both[b]).sum())}/{len(both)}"})
+    return pd.DataFrame(rows)
+
+
+def quality_table(q):
+    if q.empty:
+        return q
+    rows = []
+    for cfg, g in q.groupby("config"):
+        row = {"config": cfg, "total": f"{int(g['pass'].sum())}/{len(g)}"}
+        for cat, gc in g.groupby("category"):
+            row[cat] = f"{int(gc['pass'].sum())}/{len(gc)}"
+        row["loop suspects"] = int(g.get("loop_suspect", pd.Series(dtype=bool)).fillna(False).sum())
+        rows.append(row)
+    return pd.DataFrame(rows).fillna("—")
+
+
+def agent_table(a):
+    if a.empty:
+        return a
+    rows = []
+    for (track, cfg, task), g in a.groupby(["track", "config", "task"]):
+        rows.append({"track": track, "config": cfg, "task": task,
+                     "pass (hidden tests)": f"{int(g.all_tests_pass.sum())}/{len(g)}",
+                     "tampered": int(g.tests_tampered.sum()),
+                     "wall s": cell(g.wall_s), "tool calls": cell(g.tool_calls, "{:.0f}"),
+                     "tool errors": cell(g.tool_errors, "{:.0f}"), "output tokens": cell(g.output_tokens, "{:.0f}"),
+                     "max context": cell(g.max_context_tokens, "{:.0f}")})
+    return pd.DataFrame(rows)
+
+
+def charts(perf, agent):
+    import matplotlib
+    matplotlib.use("Agg")
+    import matplotlib.pyplot as plt
+    CHARTS.mkdir(exist_ok=True)
+    d = perf[(perf.suite == "decode") & (perf.sampling == "sampled") & perf.error.isna()]
+    for track in sorted(d.track.unique()):
+        dt = d[d.track == track]
+        med = dt.groupby(["config", "label"]).client_decode_tok_s.median().unstack().reindex(columns=CATS)
+        order = med.median(axis=1).sort_values(ascending=False).index
+        ax = med.loc[order].T.plot(kind="bar", figsize=(12, 5), width=0.85)
+        ax.set_ylabel("client-observed decode tok/s (median)")
+        ax.set_title(f"Track {track}: decode by content category (T=1.0, thinking off, 512 tokens)")
+        ax.legend(fontsize=7, ncol=2)
+        plt.tight_layout()
+        plt.savefig(CHARTS / f"v2_track{track}_decode_by_category.png", dpi=130)
+        plt.close()
+    dd = perf[(perf.suite == "depth") & (perf.cache_state == "cold") & perf.error.isna()]
+    if not dd.empty:
+        fig, ax = plt.subplots(figsize=(9, 5))
+        for cfg, g in dd.groupby("config"):
+            s = g.groupby("ctx_target").client_ttft_s.median()
+            ax.plot(s.index / 1000, s.values, marker="o", label=cfg)
+        ax.set_xlabel("prompt tokens (thousands)")
+        ax.set_ylabel("cold TTFT s (median)")
+        ax.set_title("Time to first token vs prompt length (cold, nothing cached)")
+        ax.legend(fontsize=7)
+        plt.tight_layout()
+        plt.savefig(CHARTS / "v2_ttft_vs_depth.png", dpi=130)
+        plt.close()
+    if not agent.empty:
+        piv = agent.groupby(["config", "task"]).wall_s.median().unstack()
+        ax = piv.plot(kind="barh", figsize=(10, 5))
+        ax.set_xlabel("median wall time per task, s (Pi, thinking low)")
+        ax.set_title("Track C: agentic coding wall time")
+        plt.tight_layout()
+        plt.savefig(CHARTS / "v2_trackC_agent_wall.png", dpi=130)
+        plt.close()
+
+
+def main():
+    dates = sys.argv[1:] or sorted(p.name for p in RES.iterdir() if p.is_dir() and p.name[:2] == "20")
+    perf, qual, agent, meta, mem = load(dates)
+    out = RES / dates[-1]
+    (out / "summary").mkdir(parents=True, exist_ok=True)
+    parts = [f"# V2 result tables ({', '.join(dates)})\n",
+             "Generated by `harness/report.py` from raw records. Cells: median [min–max] (n). "
+             "All rates client-observed unless the column says otherwise.\n"]
+    tables = {}
+    if not perf.empty:
+        tables["decode_sampled"] = decode_table(perf, "sampled")
+        tables["decode_greedy"] = decode_table(perf, "greedy")
+        tables["depth"] = depth_table(perf)
+        tables["exactness_greedy"] = exactness(perf)
+    tables["quality"] = quality_table(qual)
+    tables["agent"] = agent_table(agent)
+    if not mem.empty:
+        tables["memory"] = mem[[c for c in ("kind", "config", "peak_wired_gb", "peak_compressor_gb", "swapouts_delta",
+                                            "pressure_levels", "gpu_util_mean_pct", "server_cpu_mean_pct") if c in mem]]
+    titles = {"decode_sampled": "Decode by category, sampled (T=1.0), tok/s", "decode_greedy": "Decode by category, greedy, tok/s",
+              "depth": "Context depth (thinking off, 512 output tokens)", "exactness_greedy": "Greedy text identity across Track A configurations",
+              "quality": "Quality suite (pass/total)", "agent": "Track C: Pi agentic coding", "memory": "Memory per run"}
+    for k, t in tables.items():
+        if isinstance(t, pd.DataFrame) and not t.empty:
+            t.to_csv(out / "summary" / f"{k}.csv", index=False)
+        parts += [f"\n## {titles[k]}\n", md(t) if isinstance(t, pd.DataFrame) else "_no data_\n"]
+    (out / "REPORT_TABLES.md").write_text("\n".join(parts))
+    if not perf.empty:
+        charts(perf, agent)
+    print("wrote", out / "REPORT_TABLES.md")
+
+
+if __name__ == "__main__":
+    main()
