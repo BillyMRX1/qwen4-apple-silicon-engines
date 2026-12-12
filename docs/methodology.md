@@ -93,6 +93,18 @@ aborts instead of recording a failed task, and the job is retried.
 RSS/CPU during every run. Energy is reported only where an engine measures it itself (uzu `--measure-energy`).
 `results/<date>/machine.json` records chip, cores, memory, macOS, power source and thermal state.
 
+Memory comparisons:
+- **Wired memory is system-wide**: macOS, every other process and the engine together. The baseline from other
+  processes is not subtracted, so a peak is an upper bound on the engine's own footprint.
+- **Peaks are compared only at matched context depth.** Each raw file runs one suite, and its memory record covers
+  that suite alone. The leaderboards rank memory twice:
+  - the decode suite (prompts of at most ~1.2K tokens), which every configuration ran;
+  - the depth suite (cold prompts to ~125K tokens), only for configurations that reached 125K.
+- The longgen and e2e suites ran only for finalists, and a prefix cache can keep growing across their requests, so
+  their peaks are listed per run but never ranked.
+- Engines that allocate the KV cache for their configured context at start-up (llama.cpp, Tokspur) show almost no
+  growth with depth. The others grow with the prompt.
+
 ## Isolation and production safety
 
 One engine resident at a time. On the reference Mac a production server is stopped before each session and restored

@@ -11,7 +11,7 @@ V1 (repository root) is unchanged.
 - **Report (2026-12-12):** [`results/2026-12-12/REPORT.md`](results/2026-12-12/REPORT.md)
 - **Leaderboards:** [`results/2026-12-12/LEADERBOARDS.md`](results/2026-12-12/LEADERBOARDS.md)
   - Five leaderboards: same-weight Q8, high-precision formats, max speed, agentic, quality-adjusted.
-  - Two extra rankings: long context and memory efficiency.
+  - Extra rankings: long context, and memory at matched context depth (short prompts; cold prompts to ~125K).
 - **All tables:** [`results/2026-12-12/REPORT_TABLES.md`](results/2026-12-12/REPORT_TABLES.md); CSVs in `summary/`; charts in [`charts/`](charts/)
 - **Methodology:** [`docs/methodology.md`](docs/methodology.md)
 - **Engine qualification and external claims:** [`docs/qualification.md`](docs/qualification.md)

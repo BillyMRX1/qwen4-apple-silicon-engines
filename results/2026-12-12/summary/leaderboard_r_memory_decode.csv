@@ -1,0 +1,22 @@
+#,config,weights,"peak wired GB, decode suite",decode tok/s,decode per wired GB,swapouts
+1,mometal-mlx4-dflash2,mlx-community 4-bit,34.2,291.0,8.50,0
+2,splash-q4k-incoai,ggml-org Q4_K GGUF,32.6,250.3,7.68,0
+3,omlx-mlx4-dflash2,mlx-community 4-bit,41.6,227.4,5.47,0
+4,tokspur-q4k-speed,ggml-org Q4_K GGUF,34.4,166.4,4.84,0
+5,tokspur-q4k-dflash2,ggml-org Q4_K GGUF,34.2,152.9,4.47,0
+6,splash-incoai,UD-Q8_K_XL GGUF,48.8,178.6,3.66,0
+7,llama-up-q4k-mtp,ggml-org Q4_K GGUF,35.8,130.9,3.65,0
+8,splash-radixark,UD-Q8_K_XL GGUF,48.6,177.0,3.64,0
+9,splash-incoai-bf16kv,UD-Q8_K_XL GGUF,48.8,174.3,3.57,0
+10,mtplx-oq,MTPLX Optimized-Quality (8-bit class),53.4,158.5,2.97,0
+11,dankattn-prime,DankAttn Prime pack (8-bit class),56.9,168.7,2.96,0
+12,llama-up-q4k-nospec,ggml-org Q4_K GGUF,33.3,86.6,2.60,0
+13,omlx-oq8e-dflash2,oQ8e (MLX 8-bit),67.5,169.9,2.52,0
+14,llama-up-mtp,UD-Q8_K_XL GGUF,54.2,105.2,1.94,0
+15,llama-prod-mtp,UD-Q8_K_XL GGUF,55.0,105.6,1.92,0
+16,omlx-oq8e-nospec,oQ8e (MLX 8-bit),66.8,118.7,1.78,0
+17,llama-up-dflash2-incoai,UD-Q8_K_XL GGUF,51.4,77.2,1.50,0
+18,llama-up-dflash2-incoai-prob,UD-Q8_K_XL GGUF,51.5,76.6,1.49,0
+19,llama-up-dflash2-radixark,UD-Q8_K_XL GGUF,51.5,75.1,1.46,0
+20,llama-up-nospec,UD-Q8_K_XL GGUF,50.0,67.7,1.35,0
+21,tokspur-q4k-direct,ggml-org Q4_K GGUF,32.0,40.5,1.27,0

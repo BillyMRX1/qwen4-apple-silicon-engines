@@ -23,7 +23,7 @@ Labels used for results:
 | 2. Fastest unrestricted (any format) | **mometal + DFlash2 on MLX 4-bit**: 291.0 [186–354] tok/s, then Splash on Q4_K at 250.3 [163–328] and oMLX on MLX 4-bit at 227.4. All three trade quality (below) | Track X |
 | 3. Fastest agentic (Pi, hidden tests) | **Splash on Q4_K**: 12/12 passed, 41 s total (sum of the median wall time per task). Best 8-bit: **Splash Q8** at 64.5 s but 11/12; **oMLX oQ8e** at 90.4 s, 12/12 | Track C, 4 tasks × 3 reps |
 | 4. Long context (125K prompt) | **oMLX** (oQ8e or MLX 4-bit): 21.5–21.8 s cold TTFT. MTPLX 22.5 s, Splash Q8 27.2 s, DankAttn 31.6 s, llama.cpp 74.9–82.0 s, Tokspur 143 s. Splash keeps the fastest decode at depth among 8-bit engines (191 tok/s) | depth suite, 3 cold reps |
-| 5. Memory efficiency | **mometal MLX 4-bit**: 7.9 tok/s per GB of peak wired memory (36.9 GB). Smallest footprint: Tokspur at about 34–35 GB. Splash Q8: 64.4 GB | system-wide wired memory, 1 Hz |
+| 5. Memory efficiency (matched depth) | **mometal MLX 4-bit**: 8.5 tok/s per GB at short prompts (34.2 GB), then Splash Q4_K at 7.7 (32.6 GB). Splash Q8: 48.8 GB at short prompts, 57.0 GB at 125K | peak **system-wide** wired memory, 1 Hz, compared only within the same suite; see "Memory" |
 | 6. Best production backend | **Keep Splash 1.8.0 + incoai DFlash2 on UD-Q8_K_XL** (current production) | see "Production recommendation" |
 | Does Tokspur's 390–405 tok/s reproduce? | **No, not with Tokspur.** Speeds near 400 do occur on this Mac, but only for other engines on 4-bit weights, predictable code and a single request | see "The 390–405 tok/s claim" |
 
@@ -136,10 +136,11 @@ needed. Why:
 Alternatives, and why they do not replace it:
 - **oMLX oQ8e + DFlash2.**
   - For: equal public quality, faster prefill, and 12/12 agentic.
-  - Against: 4.9% slower decode, 75 GB wired (vs 64 GB), a different weight file and a Python runtime stack.
+  - Against: 4.9% slower decode, more memory (67.5 vs 48.8 GB at short prompts, 75.1 vs 57.0 GB at 125K, system-wide
+    wired), a different weight file and a Python runtime stack.
   - Verdict: the credible second choice.
 - **Splash on Q4_K.**
-  - For: +40% decode, 12/12 agentic, fastest agent wall time, 51.5 GB wired.
+  - For: +40% decode, 12/12 agentic, fastest agent wall time, 32.6 GB wired at short prompts (41.5 GB at 125K).
   - Against: −6.1 percentage points on public quality.
   - Verdict: a candidate only if speed ever outranks quality. The production preference for Q8 stands.
 - **Engines that are not production-ready on this Mac:**
@@ -180,6 +181,38 @@ Alternatives, and why they do not replace it:
   - Details: [`../../docs/qualification.md`](../../docs/qualification.md).
 - **Track A llama.cpp DFlash2** is slower than llama.cpp + MTP: 75–77 vs 105 tok/s, acceptance 0.22–0.24 vs 0.69.
 
+## Memory
+
+What is measured:
+- **Peak wired memory for the whole machine** (`vm_stat`, sampled at 1 Hz): macOS, every other process and the
+  engine together.
+- The baseline from other processes is **not subtracted**, so every figure is an upper bound on the engine's own
+  footprint.
+- Each raw file runs one suite, and peaks are compared only between runs of the same suite, i.e. the same context
+  depth.
+
+| Config | Weights | Short prompts (decode suite, ≤1.2K) | Cold prompts to ~125K (depth suite) | Growth |
+|---|---|---|---|---|
+| splash-q4k-incoai | Q4_K | 32.6 GB | 41.5 GB | +8.9 |
+| llama-up-q4k-mtp | Q4_K | 35.8 | 35.8 | 0.0 |
+| tokspur-q4k-speed | Q4_K | 34.4 | 34.4 | 0.0 |
+| mometal-mlx4-dflash2 | MLX 4-bit | 34.2 | 36.9 | +2.7 |
+| omlx-mlx4-dflash2 | MLX 4-bit | 41.6 | 49.0 | +7.4 |
+| **splash-incoai (production)** | UD-Q8_K_XL | **48.8** | **57.0** | +8.2 |
+| llama-up-mtp | UD-Q8_K_XL | 54.2 | 54.2 | 0.0 |
+| dankattn-prime | Prime (8-bit) | 56.9 | 58.2 | +1.2 |
+| mtplx-oq | MTPLX OQ (8-bit) | 53.4 | 82.7 | +29.3 |
+| omlx-oq8e-dflash2 | oQ8e | 67.5 | 75.1 | +7.6 |
+
+How to read it:
+- llama.cpp and Tokspur allocate the KV cache for their configured context at start-up, so they barely grow with the
+  prompt. The other engines grow as the prompt grows.
+- **An earlier draft of this report gave Splash Q8 64.4 GB.** That peak came from the finalist-only end-to-end suite,
+  where Splash's prefix cache keeps earlier prompts. It is not comparable to engines that did not run that suite, and it
+  has been replaced by the matched figures above.
+- Peaks from the longgen and e2e suites stay in `REPORT_TABLES.md` (memory table, `suite` column) and are not ranked.
+- No configuration swapped out in any run.
+
 ## Changes made during the run (methodology)
 
 1. **Rates from delivered tokens.** `report.py` replaces `usage`-based rates when fewer than 40% of the reported tokens
@@ -196,7 +229,8 @@ Alternatives, and why they do not replace it:
 - Quality uses 2 repetitions per item and agentic tasks 3. Differences of a few percentage points are within noise;
   see the intervals.
 - Sustained generation (1K/4K/10K) has n = 1 per cell.
-- "Peak wired" is system-wide wired memory: an upper bound on the engine's own footprint.
+- "Peak wired" is system-wide wired memory: an upper bound on the engine's own footprint. It is compared only at
+  matched depth (see "Memory").
 - The Splash results use int8 KV, as in production. The bf16 KV variant is within 3% on decode.
 - DankAttn: all served weight hashes match the publisher's Hugging Face LFS hashes
   (`qualification/dankattn-prime-hashes.json`). Its served model id `qwen38-flash-next` is a naming fallback in its

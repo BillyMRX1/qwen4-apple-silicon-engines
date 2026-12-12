@@ -61,7 +61,7 @@ def private_core() -> pd.DataFrame:
     return pd.DataFrame(rows)
 
 
-def base_metrics(perf, qual, agent, mem):
+def base_metrics(perf, qual, agent, mem, meta):
     ok = perf[perf.error.isna()]
     rows = []
     for (track, cfg), g in ok.groupby(["track", "config"]):
@@ -104,13 +104,38 @@ def base_metrics(perf, qual, agent, mem):
                                          tampered=("tests_tampered", "sum"))
         wall = agent.groupby(["config", "task"]).wall_s.median().groupby("config").sum()
         m["agent pass"] = m.config.map(ag.agent_pass)
+        k = agent.groupby("config").all_tests_pass.sum()
+        m["agent passed"] = m.config.map({c: f"{int(k[c])}/{int(ag.agent_n[c])}" for c in ag.index})
+        m["agent 95% CI"] = m.config.map({c: wilson(int(k[c]), int(ag.agent_n[c])) for c in ag.index})
         m["agent n"] = m.config.map(ag.agent_n).astype("Int64")
         m["agent tampered"] = m.config.map(ag.tampered).astype("Int64")
         m["agent wall s (sum of task medians)"] = m.config.map(wall)
     if not mem.empty and "peak_wired_gb" in mem:
-        m["peak wired GB"] = m.config.map(mem.groupby("config").peak_wired_gb.max())
+        pm = matched_memory(mem, meta)
+        for col in pm.columns:
+            m[col] = m.config.map(pm[col])
         m["swapouts"] = m.config.map(mem.groupby("config").swapouts_delta.max()) if "swapouts_delta" in mem else None
     return m
+
+
+def matched_memory(mem: pd.DataFrame, meta: pd.DataFrame) -> pd.DataFrame:
+    """Peak SYSTEM-WIDE wired memory per configuration, split by the suite (and therefore context depth) of the run.
+
+    Every raw perf file runs one suite and ends with a memory record sampled at 1 Hz from `vm_stat` for the whole
+    machine (OS, other processes and the engine). Peaks are therefore comparable only between runs of the same suite:
+      decode suite  prompts <= ~1.2K tokens, 512 generated tokens        (every configuration ran it)
+      depth suite   cold prompts at 4K, 32K, 64K and ~125K tokens        (configurations that reached ~125K)
+    The longgen and e2e suites ran only for finalists; Splash's prefix cache grows there (64.4 GB peak during e2e),
+    so their peaks are reported separately and never ranked."""
+    suites = {r["_file"]: r.get("suites") for _, r in meta.iterrows()} if not meta.empty else {}
+    p = mem[mem.kind == "perf"].copy()
+    p["suite"] = p._file.map(suites)
+    out = pd.DataFrame(index=sorted(p.config.unique()))
+    out["peak wired GB, decode suite"] = p[p.suite == "decode"].groupby("config").peak_wired_gb.max()
+    dep = p[p.suite == "depth"].groupby("config").peak_wired_gb.max()
+    out["peak wired GB, depth suite to 125K"] = dep
+    out["peak wired GB, any suite"] = p.groupby("config").peak_wired_gb.max()
+    return out
 
 
 def fmt(df, cols):
@@ -135,11 +160,11 @@ def main():
     perf, qual, agent, meta, mem = load(dates)
     out = RES / dates[-1]
     (out / "summary").mkdir(parents=True, exist_ok=True)
-    m = base_metrics(perf, qual, agent, mem)
+    m = base_metrics(perf, qual, agent, mem, meta)
     m = m[m.n > 0].copy()
     m["decode median [min–max] (n)"] = spread(m)
-    speed_cols = ["config", "weights", "decode median [min–max] (n)", "greedy tok/s", "TTFT 32K s", "TTFT deepest s",
-                  "public pass", "core pass", "agent pass", "undelivered", "missing tool calls", "loops", "errors"]
+    speed_cols = ["config", "weights", "decode median [min–max] (n)", "greedy tok/s", "TTFT 32K s", "deepest ctx", "TTFT deepest s",
+                  "public pass", "core pass", "agent passed", "undelivered", "missing tool calls", "loops", "errors"]
     boards = {}
     boards["1_same_weight_q8"] = ("Same-weight Q8 (Track A: identical UD-Q8_K_XL weights; engine and drafter differ)",
                                   fmt(m[m.track == "A"].sort_values("decode tok/s", ascending=False), speed_cols))
@@ -149,8 +174,8 @@ def main():
                              fmt(m.sort_values("decode tok/s", ascending=False), speed_cols))
     if "agent pass" in m:
         a = m[m["agent pass"].notna()].sort_values(["agent pass", "agent wall s (sum of task medians)"], ascending=[False, True])
-        boards["4_agentic"] = ("Agentic (Track C: Pi, hidden tests; ranked by pass rate, then total wall time)",
-                               fmt(a, ["config", "weights", "agent pass", "agent n", "agent wall s (sum of task medians)",
+        boards["4_agentic"] = ("Agentic (Track C: Pi, hidden tests, 4 tasks x 3 runs = 12 per configuration; ranked by pass rate, then total wall time. With n = 12, 11/12 vs 12/12 is not statistically distinguishable (Fisher exact p = 1.0), and that does NOT show the configurations are equally reliable: read the 95% interval)",
+                               fmt(a, ["config", "weights", "agent passed", "agent 95% CI", "agent wall s (sum of task medians)",
                                        "agent tampered", "decode tok/s", "public pass"]))
     if "public pass" in m:
         q = m[m["public pass"].notna()].copy()
@@ -158,22 +183,45 @@ def main():
         q["quality-adjusted tok/s"] = q["decode tok/s"] * q["public pass"]
         q["quality vs best (pp)"] = ((q["public pass"] - best) * 100).round(1)
         q = q.sort_values("quality-adjusted tok/s", ascending=False)
-        boards["5_quality_adjusted"] = ("Quality-adjusted (decode x public pass rate; 'vs best' in percentage points)",
+        boards["5_quality_adjusted"] = ("Quality-adjusted (EXPERIMENTAL HEURISTIC: decode x public pass rate. Not a validated measure of intelligence, usefulness or productivity; it ignores latency, agent results and the confidence intervals. 'vs best' in percentage points)",
                                         fmt(q, ["config", "weights", "quality-adjusted tok/s", "decode tok/s", "public pass",
                                                 "public 95% CI", "quality vs best (pp)", "core pass", "core 95% CI", "agent pass"]))
     lc = m[m["TTFT deepest s"].notna() & (m["deepest ctx"] == "125,000")].sort_values("TTFT deepest s")
     boards["r_long_context"] = ("Long context (cold TTFT at the deepest depth ~125K; lower is better)",
                                 fmt(lc, ["config", "weights", "deepest ctx", "TTFT deepest s", "decode at deepest",
                                          "TTFT 32K s", "needle 120K"]))
-    if "peak wired GB" in m:
-        me = m[m["peak wired GB"].notna()].copy()
-        me["decode per wired GB"] = me["decode tok/s"] / me["peak wired GB"]
-        boards["r_memory_efficiency"] = ("Memory efficiency (decode tok/s per GB of peak wired memory)",
-                                         fmt(me.sort_values("decode per wired GB", ascending=False),
-                                             ["config", "weights", "peak wired GB", "swapouts", "decode tok/s", "decode per wired GB"]))
+    if "peak wired GB, decode suite" in m:
+        me = m[m["peak wired GB, decode suite"].notna()].copy()
+        me["decode per wired GB"] = me["decode tok/s"] / me["peak wired GB, decode suite"]
+        boards["r_memory_decode"] = (
+            "Memory at matched depth A: decode suite (prompts <= ~1.2K tokens). Peak SYSTEM-WIDE wired memory "
+            "(OS + all processes + engine, 1 Hz), so it is an upper bound on the engine's own footprint",
+            fmt(me.sort_values("decode per wired GB", ascending=False),
+                ["config", "weights", "peak wired GB, decode suite", "decode tok/s", "decode per wired GB", "swapouts"]))
+        md_ = m[m["peak wired GB, depth suite to 125K"].notna() & (m["deepest ctx"] == "125,000")].copy()
+        md_["growth to 125K GB"] = md_["peak wired GB, depth suite to 125K"] - md_["peak wired GB, decode suite"]
+        boards["r_memory_depth"] = (
+            "Memory at matched depth B: depth suite (cold prompts to ~125K tokens; only configurations that reached "
+            "125K). Peak SYSTEM-WIDE wired memory. llama.cpp and Tokspur allocate the KV cache for the configured "
+            "context at start-up, so they show almost no growth; the other engines grow with the prompt",
+            fmt(md_.sort_values("peak wired GB, depth suite to 125K"),
+                ["config", "weights", "peak wired GB, decode suite", "peak wired GB, depth suite to 125K",
+                 "growth to 125K GB", "decode at deepest"]))
     parts = [f"# V2 leaderboards ({', '.join(dates)})\n",
-             "Generated by `harness/leaderboards.py`. Rates: client-observed, sampled T=1.0, thinking off, from delivered "
-             "tokens. Speed ranks never imply equal quality: read the pass columns.\n"]
+             "Generated by `harness/leaderboards.py` from the raw records; regenerate with "
+             "`.venv-analysis/bin/python v2/harness/leaderboards.py`. Speed ranks never imply equal quality: read the "
+             "pass columns.\n",
+             "How to read the numbers:\n",
+             "- **Every rate here is client-observed**: timed by the benchmark client from the first to the last streamed "
+             "token and computed from tokens the client actually received. No engine's internal timer is used in these "
+             "tables (engine-timer figures appear only in REPORT.md, labelled as such).",
+             "- **decode median [min–max] (n)**: the **median** over n requests (sampled, T 1.0, 512 tokens, 7 content "
+             "categories x 3). The bracket gives the slowest and fastest **single request**; the max is a peak, not a "
+             "typical rate. Rankings use the median.",
+             "- **greedy tok/s**: median over the 7 categories at T 0 (one request each).",
+             "- **TTFT**: cold time to first token in seconds, median of the cold repetitions at that prompt length. "
+             "\"deepest ctx\" is the longest prompt actually tested (not the configured context capacity).",
+             "- **pass columns**: share of graded items or agent runs passed, with Wilson 95% intervals where shown.\n"]
     for k, (title, t) in boards.items():
         t.to_csv(out / "summary" / f"leaderboard_{k}.csv", index=False)
         parts += [f"\n## {title}\n", md(t)]

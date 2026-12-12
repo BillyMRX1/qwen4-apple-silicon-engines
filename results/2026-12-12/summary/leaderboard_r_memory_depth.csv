@@ -1,0 +1,16 @@
+#,config,weights,"peak wired GB, decode suite","peak wired GB, depth suite to 125K",growth to 125K GB,decode at deepest
+1,llama-up-q4k-nospec,ggml-org Q4_K GGUF,33.3,33.5,0.24,74.0
+2,tokspur-q4k-dflash2,ggml-org Q4_K GGUF,34.2,34.2,0.03,191.3
+3,tokspur-q4k-speed,ggml-org Q4_K GGUF,34.4,34.4,0.00,184.2
+4,llama-up-q4k-mtp,ggml-org Q4_K GGUF,35.8,35.8,0.01,119.3
+5,mometal-mlx4-dflash2,mlx-community 4-bit,34.2,36.9,2.72,320.4
+6,splash-q4k-incoai,ggml-org Q4_K GGUF,32.6,41.5,8.91,278.4
+7,omlx-mlx4-dflash2,mlx-community 4-bit,41.6,49.0,7.44,189.7
+8,llama-up-nospec,UD-Q8_K_XL GGUF,50.0,50.1,0.13,59.7
+9,llama-up-mtp,UD-Q8_K_XL GGUF,54.2,54.2,0.00,93.1
+10,splash-incoai,UD-Q8_K_XL GGUF,48.8,57.0,8.21,191.3
+11,dankattn-prime,DankAttn Prime pack (8-bit class),56.9,58.2,1.24,176.1
+12,splash-incoai-bf16kv,UD-Q8_K_XL GGUF,48.8,58.3,9.51,191.7
+13,omlx-oq8e-nospec,oQ8e (MLX 8-bit),66.8,74.3,7.47,97.4
+14,omlx-oq8e-dflash2,oQ8e (MLX 8-bit),67.5,75.1,7.62,150.1
+15,mtplx-oq,MTPLX Optimized-Quality (8-bit class),53.4,82.7,29.3,164.6

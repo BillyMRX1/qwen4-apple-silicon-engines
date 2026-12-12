@@ -334,14 +334,16 @@ def main():
     tables["quality"] = quality_table(qual)
     tables["agent"] = agent_table(agent)
     if not mem.empty:
-        tables["memory"] = mem[[c for c in ("kind", "config", "peak_wired_gb", "peak_compressor_gb", "swapouts_delta",
+        suites = {r["_file"]: r.get("suites") for _, r in meta.iterrows()} if not meta.empty else {}
+        mem = mem.assign(suite=mem._file.map(suites).fillna(mem.kind))
+        tables["memory"] = mem[[c for c in ("kind", "config", "suite", "peak_wired_gb", "peak_compressor_gb", "swapouts_delta",
                                             "pressure_levels", "gpu_util_mean_pct", "server_cpu_mean_pct") if c in mem]]
     titles = {"decode_sampled": "Decode by category, sampled (T=1.0), tok/s", "decode_greedy": "Decode by category, greedy, tok/s",
               "depth": "Context depth (thinking off, 512 output tokens)", "exactness_greedy": "Greedy text agreement on the same weights (Track A, Track X; agreement is not a proof of distribution preservation)",
               "quality": "Quality suite (pass/total)",
               "winners": "Per-workload winners (within each track)", "e2e": "End-to-end request latency (input x output tokens, cold)",
               "longgen": "Sustained generation (1K / 4K / 10K output-token caps)", "failures": "Failed requests, early EOS, loops, incomplete outputs",
-              "speed_vs_quality": "Speed vs quality (public set)", "agent": "Track C: Pi agentic coding", "memory": "Memory per run"}
+              "speed_vs_quality": "Speed vs quality (public set)", "agent": "Track C: Pi agentic coding", "memory": "Peak SYSTEM-WIDE wired memory per run (OS + all processes + engine; compare only rows of the same suite, i.e. the same context depth)"}
     for k, t in tables.items():
         if isinstance(t, pd.DataFrame) and not t.empty:
             t.to_csv(out / "summary" / f"{k}.csv", index=False)

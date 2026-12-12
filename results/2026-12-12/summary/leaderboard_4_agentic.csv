@@ -1,11 +1,11 @@
-#,config,weights,agent pass,agent n,agent wall s (sum of task medians),agent tampered,decode tok/s,public pass
-1,splash-q4k-incoai,ggml-org Q4_K GGUF,100.0%,12,41.0,0,250.3,90.9%
-2,tokspur-q4k-speed,ggml-org Q4_K GGUF,100.0%,12,89.3,0,166.4,92.4%
-3,omlx-oq8e-dflash2,oQ8e (MLX 8-bit),100.0%,12,90.4,0,169.9,97.0%
-4,dankattn-prime,DankAttn Prime pack (8-bit class),100.0%,12,93.2,0,168.7,90.9%
-5,mometal-mlx4-dflash2,mlx-community 4-bit,100.0%,12,102.5,0,291.0,89.4%
-6,mtplx-oq,MTPLX Optimized-Quality (8-bit class),100.0%,12,120.0,0,158.5,93.2%
-7,llama-up-mtp,UD-Q8_K_XL GGUF,100.0%,12,127.3,0,105.2,97.0%
-8,splash-incoai,UD-Q8_K_XL GGUF,91.7%,12,64.5,0,178.6,97.0%
-9,llama-up-q4k-mtp,ggml-org Q4_K GGUF,91.7%,12,98.9,0,130.9,96.2%
-10,omlx-mlx4-dflash2,mlx-community 4-bit,91.7%,12,119.8,0,227.4,88.6%
+#,config,weights,agent passed,agent 95% CI,agent wall s (sum of task medians),agent tampered,decode tok/s,public pass
+1,splash-q4k-incoai,ggml-org Q4_K GGUF,12/12,75.7%–100.0%,41.0,0,250.3,90.9%
+2,tokspur-q4k-speed,ggml-org Q4_K GGUF,12/12,75.7%–100.0%,89.3,0,166.4,92.4%
+3,omlx-oq8e-dflash2,oQ8e (MLX 8-bit),12/12,75.7%–100.0%,90.4,0,169.9,97.0%
+4,dankattn-prime,DankAttn Prime pack (8-bit class),12/12,75.7%–100.0%,93.2,0,168.7,90.9%
+5,mometal-mlx4-dflash2,mlx-community 4-bit,12/12,75.7%–100.0%,102.5,0,291.0,89.4%
+6,mtplx-oq,MTPLX Optimized-Quality (8-bit class),12/12,75.7%–100.0%,120.0,0,158.5,93.2%
+7,llama-up-mtp,UD-Q8_K_XL GGUF,12/12,75.7%–100.0%,127.3,0,105.2,97.0%
+8,splash-incoai,UD-Q8_K_XL GGUF,11/12,64.6%–98.5%,64.5,0,178.6,97.0%
+9,llama-up-q4k-mtp,ggml-org Q4_K GGUF,11/12,64.6%–98.5%,98.9,0,130.9,96.2%
+10,omlx-mlx4-dflash2,mlx-community 4-bit,11/12,64.6%–98.5%,119.8,0,227.4,88.6%
