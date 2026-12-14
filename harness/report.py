@@ -55,7 +55,7 @@ def delivered_tokens(perf: pd.DataFrame) -> pd.DataFrame:
 
     Some engines count tokens in usage that never reach the client (e.g. a tool call cut at the length cap and then
     dropped by the parser). The streaming window then covers only the delivered part and (usage-1)/window becomes a
-    bogus rate (observed: 1,039 tok/s). When the locally re-tokenised delivered text is < UNDELIVERED_RATIO of the
+    misleading rate (observed: 1,039 tok/s). When the locally re-tokenised delivered text is < UNDELIVERED_RATIO of the
     reported count, the record is flagged `undelivered_tokens` and its decode/e2e rates are recomputed from the
     delivered tokens over the whole post-first-token time. The reported value is kept in `*_reported` columns."""
     p = perf.copy()

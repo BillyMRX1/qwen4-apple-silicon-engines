@@ -15,52 +15,72 @@ Labels used for results:
 - **failed / unsupported**: the engine could not run the test.
 - **skipped**: deliberately not run, with the stated reason.
 
+## Throughput terms used in this report
+
+| Term | Meaning |
+|---|---|
+| **median** | the middle value over n requests; all rankings use medians |
+| **[min–max]** | the slowest and fastest **single request** in that set |
+| **peak / best** | the single fastest request or burst observed: an upper extreme, never a typical rate |
+| **client-observed** | timed by the benchmark client from the first to the last streamed token, from tokens actually received. **Every table and leaderboard uses this unless a row says otherwise** |
+| **engine internal timer** | the engine's own measurement (Tokspur `request_timing.generation_us`, llama.cpp `timings`). Used only in the Tokspur comparison, where the vendor's claim is defined that way; labelled in each row |
+| **sustained** | one long generation (1K, 4K or 10K output tokens), **n = 1 per cell**, client-observed |
+| **decode** | generation speed after the first token; it excludes prompt processing (see TTFT) |
+
 ## Answers
 
 | Question | Answer | Evidence |
 |---|---|---|
 | 1. Fastest on identical Q8 weights | **Splash 1.8.0 + incoai DFlash2**: 178.6 [125–235] tok/s. The RadixArk drafter ties at 177.0 (within spread). llama.cpp + MTP: 105.2 | Track A, n = 21 each |
-| 2. Fastest unrestricted (any format) | **mometal + DFlash2 on MLX 4-bit**: 291.0 [186–354] tok/s, then Splash on Q4_K at 250.3 [163–328] and oMLX on MLX 4-bit at 227.4. All three trade quality (below) | Track X |
-| 3. Fastest agentic (Pi, hidden tests) | **Splash on Q4_K**: 12/12 passed, 41 s total (sum of the median wall time per task). Best 8-bit: **Splash Q8** at 64.5 s but 11/12; **oMLX oQ8e** at 90.4 s, 12/12 | Track C, 4 tasks × 3 reps |
-| 4. Long context (125K prompt) | **oMLX** (oQ8e or MLX 4-bit): 21.5–21.8 s cold TTFT. MTPLX 22.5 s, Splash Q8 27.2 s, DankAttn 31.6 s, llama.cpp 74.9–82.0 s, Tokspur 143 s. Splash keeps the fastest decode at depth among 8-bit engines (191 tok/s) | depth suite, 3 cold reps |
+| 2. Fastest unrestricted (any format) | **mometal + DFlash2 on MLX 4-bit**: median 291.0 [186–354] tok/s, then Splash on Q4_K at 250.3 [163–328] and oMLX on MLX 4-bit at 227.4. All three trade quality (below) | Track X, client-observed, n = 21 each |
+| 3. Fastest agentic (Pi, hidden tests) | **Splash on Q4_K**: 12/12 passed, 41 s total (sum of the median wall time per task). Among 8-bit configurations Splash Q8 was fastest (64.5 s) but passed 11/12; oMLX oQ8e passed 12/12 in 90.4 s. With 12 runs each, this study cannot tell whether that one failure reflects a real reliability difference; see "Agentic results" | Track C, 4 tasks × 3 reps |
+| 4. Long context (longest tested prompt, ~125K tokens) | **oMLX** (oQ8e or MLX 4-bit): 21.5–21.8 s cold TTFT. MTPLX 22.5 s, Splash Q8 27.2 s, DankAttn 31.6 s, llama.cpp 74.9–82.0 s, Tokspur 143 s. Splash keeps the fastest decode at depth among 8-bit engines (191 tok/s) | depth suite, 3 cold reps |
 | 5. Memory efficiency (matched depth) | **mometal MLX 4-bit**: 8.5 tok/s per GB at short prompts (34.2 GB), then Splash Q4_K at 7.7 (32.6 GB). Splash Q8: 48.8 GB at short prompts, 57.0 GB at 125K | peak **system-wide** wired memory, 1 Hz, compared only within the same suite; see "Memory" |
 | 6. Best production backend | **Keep Splash 1.8.0 + incoai DFlash2 on UD-Q8_K_XL** (current production) | see "Production recommendation" |
-| Does Tokspur's 390–405 tok/s reproduce? | **No, not with Tokspur.** Speeds near 400 do occur on this Mac, but only for other engines on 4-bit weights, predictable code and a single request | see "The 390–405 tok/s claim" |
+| Does Tokspur's advertised 390–405 tok/s reproduce? | **Not under our tested conditions.** Tokspur's own timer gave a median of 185–192 tok/s here. Rates near 400 tok/s did occur on this Mac, but only for other engines, on 4-bit weights and predictable code, and the highest was a single run | see "Tokspur's advertised 390–405 tok/s" |
 
-## The 390–405 tok/s claim
+## Tokspur's advertised 390–405 tok/s
 
-**The claim (external).** Tokspur reports 404.97 tok/s (98K draft vocabulary) and 392.42 tok/s (full vocabulary).
+**The claim (external, as published by the vendor).** Tokspur reports 404.97 tok/s (98K draft vocabulary) and 392.42 tok/s (full vocabulary).
 - Conditions: Q4_K weights on a MacBook Pro M5 Max, timed by the engine's native timer (first to last token, prefill excluded).
 - Workload: six undisclosed prompts, about 278 token intervals in total.
 - Also claimed: "9.1×" over its own direct mode (43.30 tok/s) and 344 tok/s over HTTP.
 
-**Reproduced here (local).** The test used the same chip class (M5 Max, 40-core GPU) with better cooling, the same
-`ggml-org` Q4_K file and Tokspur 0.8.0.
+**Measured here (local).** The test used the same chip class (M5 Max, 40-core GPU) in a Mac Studio rather than a
+MacBook Pro, the same `ggml-org` Q4_K file and Tokspur 0.8.0. The vendor's six prompts are not published, so its exact
+workload could only be approximated.
 
-| Condition | Tokspur `speed` preset | Tokspur DFlash2 preset | Splash on the same Q4_K file |
+| Condition (timer; statistic) | Tokspur `speed` preset | Tokspur DFlash2 preset | Splash on the same Q4_K file |
 |---|---|---|---|
-| Upstream-style: 6 short greedy 48-token bursts, **native timer** | median **191.5**, best 228 | median **185.1**, best 247 | (no native timer) |
-| Same bursts, client timer (inflated by streaming packets of 40–64 tokens) | median 236, best 305 | median 266, best 379 | median 343, best 383 |
-| Upstream-style cached 2,079-token Rust prompt, 256 tokens (× 3) | 198 | 192 | 274 |
-| Standardised decode, 7 categories (n = 20–21) | 166.4 [22–223] | 152.9 [104–227] | 250.3 [163–328] |
-| Sustained 1K / 4K / 10K, Python | 199 / 224 / 237 | (not run) | 318 / 314 / 342 |
-| Sustained 1K / 4K / 10K, prose | 112 / 122 / 114 | (not run) | 163 / 170 / 172 |
-| Decode at 32K / 64K / 125K context | 184 at 125K | 191 at 125K | 278 at 125K |
-| Cold TTFT at 125K | 143 s (prefill ~880 tok/s) | 143 s | 25.6 s |
+| Vendor-style: 6 short greedy 48-token bursts (**engine internal timer**; median, peak) | median **191.5**, peak 228 | median **185.1**, peak 247 | (Splash has no comparable internal timer) |
+| Same bursts (**client-observed**; median, peak). Short bursts over-read on the client because tokens arrive in packets of 40–64, so first-to-last spans only part of the generation | median 236, peak 305 | median 266, peak 379 | median 343, peak 383 |
+| Vendor-style cached 2,079-token Rust prompt, 256 tokens (client-observed; median of 3) | 198 | 192 | 274 |
+| Standardised decode, 7 categories (client-observed; median [min–max], n = 20–21) | 166.4 [22–223] | 152.9 [104–227] | 250.3 [163–328] |
+| Sustained 1K / 4K / 10K, Python (client-observed; **n = 1 each**) | 199 / 224 / 237 | (not run) | 318 / 314 / 342 |
+| Sustained 1K / 4K / 10K, prose (client-observed; **n = 1 each**) | 112 / 122 / 114 | (not run) | 163 / 170 / 172 |
+| Decode at ~125K context (client-observed; median of 3 cold) | 184 | 191 | 278 |
+| Cold TTFT at ~125K (median of 3 cold) | 143 s (prefill ~880 tok/s) | 143 s | 25.6 s |
 | Public quality (132 items) | 92.4% | (not run) | 90.9% |
 | Pi agentic (4 tasks × 3), sum of median task wall times | 12/12, 89.3 s (only with Pi's `supportsStore: false`) | (not run) | 12/12, 41.0 s |
 
 Findings:
-- **The headline does not reproduce.** Under Tokspur's own measurement style, its native timer gives 185–192 tok/s
-  (median), with a best single burst of 247. That is about half the claim.
-- **Its direct mode matches the vendor's figure** (40.5 here vs 43.3 claimed), so the "9.1×" ratio is real arithmetic
-  against a very slow baseline. llama.cpp decodes the same Q4_K file at 86.6 tok/s without any speculation, twice Tokspur's direct mode.
-- **Speeds near 400 tok/s do occur on this Mac, from other engines:**
-  - mometal sustained **396.5 tok/s for 10,240 tokens of Python** (n = 1) and 361 at 1K and 4K. Its prose reached 198–224.
-  - Splash on Q4_K reached 383 tok/s on one 48-token client-timed burst and 342 tok/s sustained on 10K tokens of Python.
-  - Both used 4-bit weights, a single request and highly predictable text. None reached 390 on the standardised
-    7-category median.
-- **Agentic benefit:** Tokspur cannot serve Pi as shipped. Version 0.8.0 rejects the OpenAI `store` field with HTTP 400
+- **The advertised figure was not reproduced under our tested conditions.** Using Tokspur's own internal timer and
+  the vendor's measurement style, the median was 185–192 tok/s and the fastest single burst 247 tok/s, about half the
+  advertised value.
+- **This does not show the published result is wrong.** The vendor's prompts are undisclosed, its machine is a
+  MacBook Pro, and its build, temperature and draft settings may differ. A different prompt set alone can move
+  speculative decoding speed a lot: see the spread between prose and Python here.
+- **Its direct mode is close to the vendor's figure** (40.5 here vs 43.3 published), so the "9.1×" ratio is measured
+  against a slow baseline. llama.cpp decodes the same Q4_K file at 86.6 tok/s without any speculation, twice Tokspur's direct mode.
+- **Speeds near 400 tok/s did occur on this Mac, from other engines:**
+  - mometal reached **396.5 tok/s over 10,240 tokens of Python**. This was a **single sustained run (n = 1)**,
+    client-observed and not repeated, so it is one observation, not a typical or reproducible rate. Its other
+    sustained single runs were 361 (Python, 1K and 4K) and 198–224 (prose).
+  - Splash on Q4_K reached a peak of 383 tok/s on one 48-token client-timed burst, and 342 tok/s in a single 10K-token
+    Python run.
+  - Both used 4-bit weights, a single request and highly predictable text. No engine came near 390 on the
+    standardised 7-category median (the best was mometal at 291).
+- **Agentic use:** Tokspur 0.8.0 does not serve Pi with Pi's default settings. Version 0.8.0 rejects the OpenAI `store` field with HTTP 400
   ("invalid chat request"); see "Negative findings". With Pi's documented `supportsStore: false` setting it passes 12/12. Its total of 89.3 s
   is more than twice Splash's 41.0 s on the same Q4_K file. Slow prefill dominates the 76K-token retrieval task
   (median 46 s vs 12.6 s).
@@ -93,6 +113,30 @@ What the data supports:
 - A proof of distribution preservation would need sampled-token statistics (for example, KL divergence against a
   non-speculative reference). V2 does not provide that, and no result here should be read as one.
 
+## Agentic results
+
+Pi 1.9.1 runs 4 coding tasks × 3 repetitions per configuration (n = 12). Each run is graded by hidden tests the agent
+cannot see. Full table: `LEADERBOARDS.md` → Agentic.
+
+- **12/12:** Splash Q4_K, Tokspur speed, oMLX oQ8e, DankAttn, mometal, MTPLX, llama.cpp + MTP (Q8).
+- **11/12:** Splash Q8, llama.cpp + MTP (Q4_K), oMLX MLX 4-bit.
+
+The three failed runs:
+
+| Config | Task, repetition | What failed |
+|---|---|---|
+| splash-incoai (Q8) | medium, rep 0 | visible tests passed; one hidden edge case failed (`test_h_fx_round_negative`, rounding of negative amounts) |
+| llama-up-q4k-mtp | medium, rep 1 | the same hidden edge case |
+| omlx-mlx4-dflash2 | medium, rep 1 | the agent hit the output limit (33K tokens) and the visible tests did not pass |
+
+What this supports:
+- The two edge-case failures are model solutions that missed a hidden requirement. Neither shows an engine fault
+  (no tool errors, no truncation).
+- **11/12 and 12/12 are not statistically distinguishable at n = 12** (Fisher exact p = 1.0; Wilson 95% intervals
+  64.6–98.5% and 75.7–100%).
+- **That is not evidence that they are equally reliable.** Ruling out a gap of even 10 percentage points would need
+  far more runs. The pass counts are reported as observed, and wall time is compared only as measured.
+
 ## Quality
 
 Sample sizes:
@@ -121,6 +165,10 @@ Notes:
 - **Same Q4_K file, different results.** llama.cpp scored 127/132 and Splash 120/132. The gap comes from HumanEval
   (38 vs 33) and instruction checks (10 vs 8). With n = 2 repetitions at T 1.0 this is suggestive, not established;
   the intervals overlap.
+- **Quality-adjusted score.** `LEADERBOARDS.md` ranks decode × public pass rate. This is an **experimental
+  heuristic**, not a validated measure of intelligence, usefulness or productivity. It ignores latency, agent results
+  and the confidence intervals, and it treats a pass-rate gap as a proportional slowdown, which nothing here
+  establishes.
 - **Loop flags.** The loop detector flags 1–5 items per engine. Most flags are long Python outputs (repetitive test
   code), not degenerate loops.
 
@@ -130,12 +178,15 @@ Notes:
 needed. Why:
 - Fastest engine on the production weights: 178.6 tok/s, 1.70× llama.cpp + MTP.
 - Highest quality tier: public 97.0%, core 98.9%.
-- 1M-token context, already integrated with the author's existing tools, and no new weights.
+- Configured for a 1,048,576-token context window (`--max-context 1048576`). This study **tested prompts only up to
+  ~125K tokens**, so quality, speed and memory beyond that are untested here.
+- Already integrated with the author's existing tools, and needs no new weights.
 - At 125K it is 5 s behind oMLX on time to first token (27.2 vs 21.8 s), but decodes faster at depth (191 vs 150 tok/s).
 
 Alternatives, and why they do not replace it:
 - **oMLX oQ8e + DFlash2.**
-  - For: equal public quality, faster prefill, and 12/12 agentic.
+  - For: equal public quality, faster prefill, and 12/12 agentic (vs Splash Q8's 11/12, a difference this study cannot
+    resolve).
   - Against: 4.9% slower decode, more memory (67.5 vs 48.8 GB at short prompts, 75.1 vs 57.0 GB at 125K, system-wide
     wired), a different weight file and a Python runtime stack.
   - Verdict: the credible second choice.
@@ -228,7 +279,12 @@ How to read it:
 - One machine and batch size 1. Energy is not measured (only uzu reports it, and uzu did not run).
 - Quality uses 2 repetitions per item and agentic tasks 3. Differences of a few percentage points are within noise;
   see the intervals.
-- Sustained generation (1K/4K/10K) has n = 1 per cell.
+- Sustained generation (1K/4K/10K) has n = 1 per cell; the 396.5 tok/s mometal figure is one such cell.
+- Context: the longest prompt tested is ~125K tokens. Configured capacities (Splash 1,048,576 tokens; the others as set
+  in `configs/engines.toml`) were not exercised beyond that.
+- Agentic: 12 runs per configuration. 11/12 vs 12/12 is not statistically distinguishable (Fisher exact p = 1.0), and
+  that is not evidence that the configurations are equally reliable.
+- The quality-adjusted ranking is an experimental heuristic (see "Quality").
 - "Peak wired" is system-wide wired memory: an upper bound on the engine's own footprint. It is compared only at
   matched depth (see "Memory").
 - The Splash results use int8 KV, as in production. The bf16 KV variant is within 3% on decode.

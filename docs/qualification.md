@@ -50,11 +50,11 @@ Track X downloads (approved 2026-12-11, 4-bit, minimum set): `ggml-org/Qwen4-35B
 | **Quasar** | — | — | — | — | — | — | — | **No public inference engine found** (GitHub/web search 2026-12-11) |
 | **MLX-LM** | 0.32.2 (2026-10-16) | predates Qwen4 (2026-12-03) | no | — | — | — | MIT | Reference only (V1 Qwen3 data) |
 
-## External claims (not reproduced; see the reasons)
+## External claims (as published; our measurements are in the report)
 
 | Claim | Source | Conditions that matter |
 |---|---|---|
-| Tokspur 404.97 tok/s (98K draft vocab), 392.42 tok/s (full vocab), "9.1×" vs direct 43.30, 344.0 tok/s HTTP | [vendor] tokspur README + tokspur.com/results, /results/methodology | **Q4_K** weights; **MacBook Pro** M5 Max; native worker timer, first-to-last token (prefill excluded); 6 undisclosed prompts = **278 token intervals in total** (~46 tokens per prompt); 392.42 = median of 3 passes, 405 = 2 runs, direct mode ran once; temperature, thinking and acceptance not stated. 9.1× exceeds the 8-tokens-per-round ceiling of a 7-token draft, so "direct mode" is slower than a competitive plain decode (Splash/llama plain decode on Q8 here: 66–107 tok/s). HTTP 344 = 256-token reply with all 2,059 prompt tokens cached. |
+| Tokspur 404.97 tok/s (98K draft vocab), 392.42 tok/s (full vocab), "9.1×" vs direct 43.30, 344.0 tok/s HTTP | [vendor] tokspur README + tokspur.com/results, /results/methodology | **Q4_K** weights; **MacBook Pro** M5 Max; native worker timer, first-to-last token (prefill excluded); 6 undisclosed prompts = **278 token intervals in total** (~46 tokens per prompt); 392.42 = median of 3 passes, 405 = 2 runs, direct mode ran once; temperature, thinking and acceptance not stated. 9.1× exceeds the 8-tokens-per-round ceiling of a 7-token draft, which implies the "direct mode" baseline is slower than a competitive plain decode (Splash/llama plain decode on Q8 here: 66–107 tok/s). HTTP 344 = 256-token reply with all 2,059 prompt tokens cached. |
 | mometal 231–235 (C++), 304–315 (Python LRU, high acceptance) | [vendor] mometal README, docs/benchmarks.md | **M4 Max 48 GB**, MLX **4-bit**, greedy, single lane. Its own head-to-head (Qwen3.8-27B, M4 Max) has **Splash 1.7.3 decoding 9.3% faster** than mometal at defaults. |
 | uzu 236, Splash 1.7.6 211, oMLX 172, Kapitsa 153, llama.cpp 105 tok/s | [vendor] Mirai chart, 2026-12-06 | M5 Max 128 GB, Qwen4 **Mirai-M** (4-bit class, ~20 GB resident); spec. decoding on |
 | DankAttn Prime 218.3 / oMLX oQ8e 223.7 / mlx-serve 8-bit 204.5 tok/s | [vendor, DankAttn] docs/benchmarks/qwen4-8bit-comparison.md | **M5 Ultra** (≈2× M5 Max bandwidth), 8-bit class, T=1.0, 256 tokens, 110 prompts × 3. Spec. off: oMLX 178.6, mlx-serve 143.7, DankAttn 108.8 |
@@ -68,6 +68,8 @@ The 300–400 tok/s figures circulating for "35B-A3B" are Qwen3.6-35B-A3B number
 ## Outcome (2026-12-12)
 
 Measured results, failures and the reproduction of the external claims are in
-[`../results/2026-12-12/REPORT.md`](../results/2026-12-12/REPORT.md). Short version: Tokspur's 390–405 tok/s does not
-reproduce with Tokspur on this M5 Max (native-timer median 185–192 tok/s); rates near 400 tok/s occur only for
-mometal and Splash on 4-bit weights with highly predictable code.
+[`../results/2026-12-12/REPORT.md`](../results/2026-12-12/REPORT.md). Short version: Tokspur's advertised 390–405 tok/s was **not reproduced under our tested conditions** (Tokspur's own
+timer gave a median of 185–192 tok/s on this M5 Max). That does not show the published figure is wrong: the vendor's
+prompts are undisclosed and its machine and settings differ. Rates near 400 tok/s occurred here only for mometal and
+Splash on 4-bit weights with highly predictable code, and the highest (mometal, 396.5 tok/s) was a single sustained
+run.

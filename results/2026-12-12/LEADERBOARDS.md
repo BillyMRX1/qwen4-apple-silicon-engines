@@ -13,63 +13,63 @@ How to read the numbers:
 
 ## Same-weight Q8 (Track A: identical UD-Q8_K_XL weights; engine and drafter differ)
 
-| # | config | weights | decode median [min–max] (n) | greedy tok/s | TTFT 32K s | deepest ctx | TTFT deepest s | public pass | core pass | agent pass | undelivered | missing tool calls | loops | errors |
+| # | config | weights | decode median [min–max] (n) | greedy tok/s | TTFT 32K s | deepest ctx | TTFT deepest s | public pass | core pass | agent passed | undelivered | missing tool calls | loops | errors |
 |---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|
-| 1 | splash-incoai | UD-Q8_K_XL GGUF | 178.6 [125–235] (n=21) | 204.3 | 6.74 | 125,000 | 27.2 | 97.0% | 98.9% | 91.7% | 0 | 1 | 3 | 0 |
-| 2 | splash-radixark | UD-Q8_K_XL GGUF | 177.0 [119–239] (n=21) | 199.3 | — | — | — | — | — | — | 0 | 1 | 0 | 0 |
-| 3 | splash-incoai-bf16kv | UD-Q8_K_XL GGUF | 174.3 [123–247] (n=21) | — | 7.07 | 125,000 | 28.7 | — | — | — | 0 | 0 | 0 | 0 |
-| 4 | llama-prod-mtp | UD-Q8_K_XL GGUF | 105.6 [78–118] (n=21) | — | — | — | — | — | — | — | 0 | 0 | 0 | 0 |
-| 5 | llama-up-mtp | UD-Q8_K_XL GGUF | 105.2 [78–119] (n=21) | 104.1 | 20.4 | 125,000 | 82.0 | 97.0% | 97.8% | 100.0% | 0 | 0 | 3 | 0 |
-| 6 | llama-up-dflash2-incoai | UD-Q8_K_XL GGUF | 77.2 [52–93] (n=21) | 71.3 | — | — | — | — | — | — | 0 | 0 | 0 | 0 |
-| 7 | llama-up-dflash2-incoai-prob | UD-Q8_K_XL GGUF | 76.6 [52–96] (n=21) | 72.3 | — | — | — | — | — | — | 0 | 0 | 0 | 0 |
-| 8 | llama-up-dflash2-radixark | UD-Q8_K_XL GGUF | 75.1 [49–89] (n=21) | 70.1 | — | — | — | — | — | — | 0 | 0 | 0 | 0 |
-| 9 | llama-up-nospec | UD-Q8_K_XL GGUF | 67.7 [67–68] (n=21) | 67.8 | 18.7 | 125,000 | 74.9 | — | — | — | 0 | 0 | 0 | 0 |
+| 1 | splash-incoai | UD-Q8_K_XL GGUF | 178.6 [125–235] (n=21) | 204.3 | 6.74 | 125,000 | 27.2 | 97.0% | 98.9% | 11/12 | 0 | 1 | 3 | 0 |
+| 2 | splash-radixark | UD-Q8_K_XL GGUF | 177.0 [119–239] (n=21) | 199.3 | — | — | — | — | — | nan | 0 | 1 | 0 | 0 |
+| 3 | splash-incoai-bf16kv | UD-Q8_K_XL GGUF | 174.3 [123–247] (n=21) | — | 7.07 | 125,000 | 28.7 | — | — | nan | 0 | 0 | 0 | 0 |
+| 4 | llama-prod-mtp | UD-Q8_K_XL GGUF | 105.6 [78–118] (n=21) | — | — | — | — | — | — | nan | 0 | 0 | 0 | 0 |
+| 5 | llama-up-mtp | UD-Q8_K_XL GGUF | 105.2 [78–119] (n=21) | 104.1 | 20.4 | 125,000 | 82.0 | 97.0% | 97.8% | 12/12 | 0 | 0 | 3 | 0 |
+| 6 | llama-up-dflash2-incoai | UD-Q8_K_XL GGUF | 77.2 [52–93] (n=21) | 71.3 | — | — | — | — | — | nan | 0 | 0 | 0 | 0 |
+| 7 | llama-up-dflash2-incoai-prob | UD-Q8_K_XL GGUF | 76.6 [52–96] (n=21) | 72.3 | — | — | — | — | — | nan | 0 | 0 | 0 | 0 |
+| 8 | llama-up-dflash2-radixark | UD-Q8_K_XL GGUF | 75.1 [49–89] (n=21) | 70.1 | — | — | — | — | — | nan | 0 | 0 | 0 | 0 |
+| 9 | llama-up-nospec | UD-Q8_K_XL GGUF | 67.7 [67–68] (n=21) | 67.8 | 18.7 | 125,000 | 74.9 | — | — | nan | 0 | 0 | 0 | 0 |
 
 
 ## High-precision formats (Tracks A + B: 8-bit-class weights, engine-specific formats)
 
-| # | config | weights | decode median [min–max] (n) | greedy tok/s | TTFT 32K s | deepest ctx | TTFT deepest s | public pass | core pass | agent pass | undelivered | missing tool calls | loops | errors |
+| # | config | weights | decode median [min–max] (n) | greedy tok/s | TTFT 32K s | deepest ctx | TTFT deepest s | public pass | core pass | agent passed | undelivered | missing tool calls | loops | errors |
 |---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|
-| 1 | splash-incoai | UD-Q8_K_XL GGUF | 178.6 [125–235] (n=21) | 204.3 | 6.74 | 125,000 | 27.2 | 97.0% | 98.9% | 91.7% | 0 | 1 | 3 | 0 |
-| 2 | splash-radixark | UD-Q8_K_XL GGUF | 177.0 [119–239] (n=21) | 199.3 | — | — | — | — | — | — | 0 | 1 | 0 | 0 |
-| 3 | splash-incoai-bf16kv | UD-Q8_K_XL GGUF | 174.3 [123–247] (n=21) | — | 7.07 | 125,000 | 28.7 | — | — | — | 0 | 0 | 0 | 0 |
-| 4 | omlx-oq8e-dflash2 | oQ8e (MLX 8-bit) | 169.9 [130–197] (n=21) | 182.3 | 5.64 | 125,000 | 21.8 | 97.0% | 96.7% | 100.0% | 0 | 0 | 5 | 0 |
-| 5 | dankattn-prime | DankAttn Prime pack (8-bit class) | 168.7 [110–205] (n=21) | 187.3 | 7.68 | 125,000 | 31.6 | 90.9% | 98.9% | 100.0% | 0 | 1 | 2 | 0 |
-| 6 | mtplx-oq | MTPLX Optimized-Quality (8-bit class) | 158.5 [88–199] (n=21) | 163.9 | 5.72 | 125,000 | 22.5 | 93.2% | 97.8% | 100.0% | 0 | 0 | 3 | 0 |
-| 7 | omlx-oq8e-nospec | oQ8e (MLX 8-bit) | 118.7 [118–119] (n=21) | 118.7 | 5.61 | 125,000 | 21.7 | — | — | — | 0 | 0 | 0 | 0 |
-| 8 | llama-prod-mtp | UD-Q8_K_XL GGUF | 105.6 [78–118] (n=21) | — | — | — | — | — | — | — | 0 | 0 | 0 | 0 |
-| 9 | llama-up-mtp | UD-Q8_K_XL GGUF | 105.2 [78–119] (n=21) | 104.1 | 20.4 | 125,000 | 82.0 | 97.0% | 97.8% | 100.0% | 0 | 0 | 3 | 0 |
-| 10 | llama-up-dflash2-incoai | UD-Q8_K_XL GGUF | 77.2 [52–93] (n=21) | 71.3 | — | — | — | — | — | — | 0 | 0 | 0 | 0 |
-| 11 | llama-up-dflash2-incoai-prob | UD-Q8_K_XL GGUF | 76.6 [52–96] (n=21) | 72.3 | — | — | — | — | — | — | 0 | 0 | 0 | 0 |
-| 12 | llama-up-dflash2-radixark | UD-Q8_K_XL GGUF | 75.1 [49–89] (n=21) | 70.1 | — | — | — | — | — | — | 0 | 0 | 0 | 0 |
-| 13 | llama-up-nospec | UD-Q8_K_XL GGUF | 67.7 [67–68] (n=21) | 67.8 | 18.7 | 125,000 | 74.9 | — | — | — | 0 | 0 | 0 | 0 |
+| 1 | splash-incoai | UD-Q8_K_XL GGUF | 178.6 [125–235] (n=21) | 204.3 | 6.74 | 125,000 | 27.2 | 97.0% | 98.9% | 11/12 | 0 | 1 | 3 | 0 |
+| 2 | splash-radixark | UD-Q8_K_XL GGUF | 177.0 [119–239] (n=21) | 199.3 | — | — | — | — | — | nan | 0 | 1 | 0 | 0 |
+| 3 | splash-incoai-bf16kv | UD-Q8_K_XL GGUF | 174.3 [123–247] (n=21) | — | 7.07 | 125,000 | 28.7 | — | — | nan | 0 | 0 | 0 | 0 |
+| 4 | omlx-oq8e-dflash2 | oQ8e (MLX 8-bit) | 169.9 [130–197] (n=21) | 182.3 | 5.64 | 125,000 | 21.8 | 97.0% | 96.7% | 12/12 | 0 | 0 | 5 | 0 |
+| 5 | dankattn-prime | DankAttn Prime pack (8-bit class) | 168.7 [110–205] (n=21) | 187.3 | 7.68 | 125,000 | 31.6 | 90.9% | 98.9% | 12/12 | 0 | 1 | 2 | 0 |
+| 6 | mtplx-oq | MTPLX Optimized-Quality (8-bit class) | 158.5 [88–199] (n=21) | 163.9 | 5.72 | 125,000 | 22.5 | 93.2% | 97.8% | 12/12 | 0 | 0 | 3 | 0 |
+| 7 | omlx-oq8e-nospec | oQ8e (MLX 8-bit) | 118.7 [118–119] (n=21) | 118.7 | 5.61 | 125,000 | 21.7 | — | — | nan | 0 | 0 | 0 | 0 |
+| 8 | llama-prod-mtp | UD-Q8_K_XL GGUF | 105.6 [78–118] (n=21) | — | — | — | — | — | — | nan | 0 | 0 | 0 | 0 |
+| 9 | llama-up-mtp | UD-Q8_K_XL GGUF | 105.2 [78–119] (n=21) | 104.1 | 20.4 | 125,000 | 82.0 | 97.0% | 97.8% | 12/12 | 0 | 0 | 3 | 0 |
+| 10 | llama-up-dflash2-incoai | UD-Q8_K_XL GGUF | 77.2 [52–93] (n=21) | 71.3 | — | — | — | — | — | nan | 0 | 0 | 0 | 0 |
+| 11 | llama-up-dflash2-incoai-prob | UD-Q8_K_XL GGUF | 76.6 [52–96] (n=21) | 72.3 | — | — | — | — | — | nan | 0 | 0 | 0 | 0 |
+| 12 | llama-up-dflash2-radixark | UD-Q8_K_XL GGUF | 75.1 [49–89] (n=21) | 70.1 | — | — | — | — | — | nan | 0 | 0 | 0 | 0 |
+| 13 | llama-up-nospec | UD-Q8_K_XL GGUF | 67.7 [67–68] (n=21) | 67.8 | 18.7 | 125,000 | 74.9 | — | — | nan | 0 | 0 | 0 | 0 |
 
 
 ## Max speed (any weight format; Q4 included; quality shown alongside, never hidden)
 
-| # | config | weights | decode median [min–max] (n) | greedy tok/s | TTFT 32K s | deepest ctx | TTFT deepest s | public pass | core pass | agent pass | undelivered | missing tool calls | loops | errors |
+| # | config | weights | decode median [min–max] (n) | greedy tok/s | TTFT 32K s | deepest ctx | TTFT deepest s | public pass | core pass | agent passed | undelivered | missing tool calls | loops | errors |
 |---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|
-| 1 | mometal-mlx4-dflash2 | mlx-community 4-bit | 291.0 [186–354] (n=21) | 312.5 | 10.0 | 125,000 | 39.6 | 89.4% | 94.4% | 100.0% | 0 | 0 | 3 | 0 |
-| 2 | splash-q4k-incoai | ggml-org Q4_K GGUF | 250.3 [163–328] (n=21) | 282.2 | 6.28 | 125,000 | 25.6 | 90.9% | 97.8% | 100.0% | 0 | 0 | 3 | 0 |
-| 3 | omlx-mlx4-dflash2 | mlx-community 4-bit | 227.4 [172–266] (n=21) | 258.3 | 5.52 | 125,000 | 21.5 | 88.6% | 94.4% | 91.7% | 0 | 0 | 3 | 0 |
-| 4 | splash-incoai | UD-Q8_K_XL GGUF | 178.6 [125–235] (n=21) | 204.3 | 6.74 | 125,000 | 27.2 | 97.0% | 98.9% | 91.7% | 0 | 1 | 3 | 0 |
-| 5 | splash-radixark | UD-Q8_K_XL GGUF | 177.0 [119–239] (n=21) | 199.3 | — | — | — | — | — | — | 0 | 1 | 0 | 0 |
-| 6 | splash-incoai-bf16kv | UD-Q8_K_XL GGUF | 174.3 [123–247] (n=21) | — | 7.07 | 125,000 | 28.7 | — | — | — | 0 | 0 | 0 | 0 |
-| 7 | omlx-oq8e-dflash2 | oQ8e (MLX 8-bit) | 169.9 [130–197] (n=21) | 182.3 | 5.64 | 125,000 | 21.8 | 97.0% | 96.7% | 100.0% | 0 | 0 | 5 | 0 |
-| 8 | dankattn-prime | DankAttn Prime pack (8-bit class) | 168.7 [110–205] (n=21) | 187.3 | 7.68 | 125,000 | 31.6 | 90.9% | 98.9% | 100.0% | 0 | 1 | 2 | 0 |
-| 9 | tokspur-q4k-speed | ggml-org Q4_K GGUF | 166.4 [22–223] (n=20) | 193.3 | 36.4 | 125,000 | 143.3 | 92.4% | 96.7% | 100.0% | 2 | 1 | 4 | 1 |
-| 10 | mtplx-oq | MTPLX Optimized-Quality (8-bit class) | 158.5 [88–199] (n=21) | 163.9 | 5.72 | 125,000 | 22.5 | 93.2% | 97.8% | 100.0% | 0 | 0 | 3 | 0 |
-| 11 | tokspur-q4k-dflash2 | ggml-org Q4_K GGUF | 152.9 [104–227] (n=20) | 190.3 | 36.4 | 125,000 | 143.2 | — | — | — | 1 | 1 | 1 | 1 |
-| 12 | llama-up-q4k-mtp | ggml-org Q4_K GGUF | 130.9 [95–152] (n=21) | 138.9 | 19.7 | 125,000 | 79.4 | 96.2% | 95.6% | 91.7% | 0 | 0 | 4 | 0 |
-| 13 | omlx-oq8e-nospec | oQ8e (MLX 8-bit) | 118.7 [118–119] (n=21) | 118.7 | 5.61 | 125,000 | 21.7 | — | — | — | 0 | 0 | 0 | 0 |
-| 14 | llama-prod-mtp | UD-Q8_K_XL GGUF | 105.6 [78–118] (n=21) | — | — | — | — | — | — | — | 0 | 0 | 0 | 0 |
-| 15 | llama-up-mtp | UD-Q8_K_XL GGUF | 105.2 [78–119] (n=21) | 104.1 | 20.4 | 125,000 | 82.0 | 97.0% | 97.8% | 100.0% | 0 | 0 | 3 | 0 |
-| 16 | llama-up-q4k-nospec | ggml-org Q4_K GGUF | 86.6 [86–87] (n=21) | 86.6 | 18.0 | 125,000 | 72.3 | — | — | — | 0 | 0 | 0 | 0 |
-| 17 | llama-up-dflash2-incoai | UD-Q8_K_XL GGUF | 77.2 [52–93] (n=21) | 71.3 | — | — | — | — | — | — | 0 | 0 | 0 | 0 |
-| 18 | llama-up-dflash2-incoai-prob | UD-Q8_K_XL GGUF | 76.6 [52–96] (n=21) | 72.3 | — | — | — | — | — | — | 0 | 0 | 0 | 0 |
-| 19 | llama-up-dflash2-radixark | UD-Q8_K_XL GGUF | 75.1 [49–89] (n=21) | 70.1 | — | — | — | — | — | — | 0 | 0 | 0 | 0 |
-| 20 | llama-up-nospec | UD-Q8_K_XL GGUF | 67.7 [67–68] (n=21) | 67.8 | 18.7 | 125,000 | 74.9 | — | — | — | 0 | 0 | 0 | 0 |
-| 21 | tokspur-q4k-direct | ggml-org Q4_K GGUF | 40.5 [40–41] (n=14) | 40.4 | — | 16,384 | 430.0 | — | — | — | 1 | 2 | 1 | 7 |
+| 1 | mometal-mlx4-dflash2 | mlx-community 4-bit | 291.0 [186–354] (n=21) | 312.5 | 10.0 | 125,000 | 39.6 | 89.4% | 94.4% | 12/12 | 0 | 0 | 3 | 0 |
+| 2 | splash-q4k-incoai | ggml-org Q4_K GGUF | 250.3 [163–328] (n=21) | 282.2 | 6.28 | 125,000 | 25.6 | 90.9% | 97.8% | 12/12 | 0 | 0 | 3 | 0 |
+| 3 | omlx-mlx4-dflash2 | mlx-community 4-bit | 227.4 [172–266] (n=21) | 258.3 | 5.52 | 125,000 | 21.5 | 88.6% | 94.4% | 11/12 | 0 | 0 | 3 | 0 |
+| 4 | splash-incoai | UD-Q8_K_XL GGUF | 178.6 [125–235] (n=21) | 204.3 | 6.74 | 125,000 | 27.2 | 97.0% | 98.9% | 11/12 | 0 | 1 | 3 | 0 |
+| 5 | splash-radixark | UD-Q8_K_XL GGUF | 177.0 [119–239] (n=21) | 199.3 | — | — | — | — | — | nan | 0 | 1 | 0 | 0 |
+| 6 | splash-incoai-bf16kv | UD-Q8_K_XL GGUF | 174.3 [123–247] (n=21) | — | 7.07 | 125,000 | 28.7 | — | — | nan | 0 | 0 | 0 | 0 |
+| 7 | omlx-oq8e-dflash2 | oQ8e (MLX 8-bit) | 169.9 [130–197] (n=21) | 182.3 | 5.64 | 125,000 | 21.8 | 97.0% | 96.7% | 12/12 | 0 | 0 | 5 | 0 |
+| 8 | dankattn-prime | DankAttn Prime pack (8-bit class) | 168.7 [110–205] (n=21) | 187.3 | 7.68 | 125,000 | 31.6 | 90.9% | 98.9% | 12/12 | 0 | 1 | 2 | 0 |
+| 9 | tokspur-q4k-speed | ggml-org Q4_K GGUF | 166.4 [22–223] (n=20) | 193.3 | 36.4 | 125,000 | 143.3 | 92.4% | 96.7% | 12/12 | 2 | 1 | 4 | 1 |
+| 10 | mtplx-oq | MTPLX Optimized-Quality (8-bit class) | 158.5 [88–199] (n=21) | 163.9 | 5.72 | 125,000 | 22.5 | 93.2% | 97.8% | 12/12 | 0 | 0 | 3 | 0 |
+| 11 | tokspur-q4k-dflash2 | ggml-org Q4_K GGUF | 152.9 [104–227] (n=20) | 190.3 | 36.4 | 125,000 | 143.2 | — | — | nan | 1 | 1 | 1 | 1 |
+| 12 | llama-up-q4k-mtp | ggml-org Q4_K GGUF | 130.9 [95–152] (n=21) | 138.9 | 19.7 | 125,000 | 79.4 | 96.2% | 95.6% | 11/12 | 0 | 0 | 4 | 0 |
+| 13 | omlx-oq8e-nospec | oQ8e (MLX 8-bit) | 118.7 [118–119] (n=21) | 118.7 | 5.61 | 125,000 | 21.7 | — | — | nan | 0 | 0 | 0 | 0 |
+| 14 | llama-prod-mtp | UD-Q8_K_XL GGUF | 105.6 [78–118] (n=21) | — | — | — | — | — | — | nan | 0 | 0 | 0 | 0 |
+| 15 | llama-up-mtp | UD-Q8_K_XL GGUF | 105.2 [78–119] (n=21) | 104.1 | 20.4 | 125,000 | 82.0 | 97.0% | 97.8% | 12/12 | 0 | 0 | 3 | 0 |
+| 16 | llama-up-q4k-nospec | ggml-org Q4_K GGUF | 86.6 [86–87] (n=21) | 86.6 | 18.0 | 125,000 | 72.3 | — | — | nan | 0 | 0 | 0 | 0 |
+| 17 | llama-up-dflash2-incoai | UD-Q8_K_XL GGUF | 77.2 [52–93] (n=21) | 71.3 | — | — | — | — | — | nan | 0 | 0 | 0 | 0 |
+| 18 | llama-up-dflash2-incoai-prob | UD-Q8_K_XL GGUF | 76.6 [52–96] (n=21) | 72.3 | — | — | — | — | — | nan | 0 | 0 | 0 | 0 |
+| 19 | llama-up-dflash2-radixark | UD-Q8_K_XL GGUF | 75.1 [49–89] (n=21) | 70.1 | — | — | — | — | — | nan | 0 | 0 | 0 | 0 |
+| 20 | llama-up-nospec | UD-Q8_K_XL GGUF | 67.7 [67–68] (n=21) | 67.8 | 18.7 | 125,000 | 74.9 | — | — | nan | 0 | 0 | 0 | 0 |
+| 21 | tokspur-q4k-direct | ggml-org Q4_K GGUF | 40.5 [40–41] (n=14) | 40.4 | — | 16,384 | 430.0 | — | — | nan | 1 | 2 | 1 | 7 |
 
 
 ## Agentic (Track C: Pi, hidden tests, 4 tasks x 3 runs = 12 per configuration; ranked by pass rate, then total wall time. With n = 12, 11/12 vs 12/12 is not statistically distinguishable (Fisher exact p = 1.0), and that does NOT show the configurations are equally reliable: read the 95% interval)

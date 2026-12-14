@@ -23,6 +23,16 @@ DANKATTN_BIN = "/path/to/dankattn/bin/dankattn"
 MTPLX_BIN = "/path/to/venv/bin/mtplx"
 PI_BIN = "/path/to/pi"
 CORPUS_DIR = "/path/to/llama.cpp (pinned public clone used as the long-context corpus)"
+V2_DIR = "/path/to/this/repo/v2"
+# Track X (experimental, any weight format)
+Q4K_GGUF_DIR = "/path/to/ggml-org/Qwen4-35B-A3B-GGUF/Q4_K"
+Q4K_GGUF_FIRST = "/path/to/Q4_K/first-shard.gguf"
+MLX4_DIR = "/path/to/mlx-community/Qwen4-35B-A3B-4bit"
+TOKSPUR_BIN = "/path/to/tokspur"
+TOKSPUR_DRAFT_DIR = "/path/to/san-digital/Qwen4-35B-A3B-tokspur-DFlash2"
+MOMETAL_BIN = "/path/to/mometal"
+MIRAI_BIN = "/path/to/uzu"
+MIRAI_M_DIR = "/path/to/trymirai/Qwen4-35B-A3B-M"
 
 [production]
 # Optional: commands to stop and restore a production inference server around each experiment, so two large
