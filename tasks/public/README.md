@@ -2,7 +2,7 @@
 
 Everything here can be published and reproduced. Hidden tests for the agent tasks live next to each task in
 `tasks/agent/` (they are applied only after the agent finishes). The owner's unpublished quality task set is
-**not** part of this repository (it is loaded from the git-ignored `v2/private/` folder when present, and only its
+**not** part of this repository (it is loaded from the git-ignored `private/` folder when present, and only its
 aggregate scores are reported).
 
 | Data | Source | License | Pinned commit | Used as |

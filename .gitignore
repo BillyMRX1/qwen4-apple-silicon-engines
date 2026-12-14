@@ -1,0 +1,29 @@
+# Model weights and caches: never commit
+*.gguf
+*.safetensors
+*.bin
+models/
+.cache/
+
+# Python
+__pycache__/
+*.py[cod]
+.venv/
+.venv-analysis/
+venv/
+
+# Secrets / machine-local config (paths, keys, transcripts)
+.env
+.env.*
+*.pem
+*.key
+configs/local.toml
+work/
+
+# Unpublished task sets and their per-item outputs (owner approval required before publishing)
+private/
+
+# macOS / scratch
+.DS_Store
+*.log
+!results/**/*.jsonl

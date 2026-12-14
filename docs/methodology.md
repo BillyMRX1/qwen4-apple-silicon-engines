@@ -1,8 +1,8 @@
 # V2 methodology: Qwen4-35B-A3B inference engines on Apple Silicon
 
-V1 (repository root) compared MLX-LM and llama.cpp on Qwen3 with each project's synthetic benchmark tool.
+V1 ([apple-silicon-llm-bench](https://github.com/BillyMRX1/apple-silicon-llm-bench)) compared MLX-LM and llama.cpp on Qwen3 with each project's synthetic benchmark tool.
 V2 compares *serving engines* on Qwen4-35B-A3B through the same OpenAI-compatible HTTP API that real clients use,
-and adds quality, agentic coding and memory measurements. V1's results and code are unchanged.
+and adds quality, agentic coding and memory measurements. V1's results and code are unchanged and stay in that repository.
 
 ## Tracks (never ranked together)
 

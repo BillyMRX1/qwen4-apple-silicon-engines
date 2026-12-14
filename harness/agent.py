@@ -4,7 +4,7 @@ Every engine gets the same Pi version, the same isolated Pi profile (only the ba
 the same task instructions, tools (read, bash, edit, write, grep, find, ls), thinking level `low`, and disposable
 workspaces. Hidden tests grade the result with the original test files restored (test tampering is detected).
 
-Tasks (v2/tasks/agent): small (single-file implementation + bugs), medium (multi-file), diagnose (root-cause
+Tasks (tasks/agent): small (single-file implementation + bugs), medium (multi-file), diagnose (root-cause
 repair + note), retrieval (two turns in one session over a ~76K-token repository).
 
 Transcripts (Pi event streams) stay in the local work dir; per-run records go to results.

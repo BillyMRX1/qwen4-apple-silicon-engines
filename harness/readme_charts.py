@@ -1,12 +1,12 @@
 """README charts for V2, drawn from the same raw records and metrics as leaderboards.py (no inference).
 
-Writes v2/charts/readme_*.png:
+Writes charts/readme_*.png:
   readme_decode.png          median decode per configuration, min-max whiskers, coloured by weight class
   readme_speed_quality.png   median decode vs public pass rate with Wilson 95% intervals
   readme_ttft_depth.png      cold time to first token vs prompt length (log scale)
   readme_memory.png          peak system-wide wired memory at matched depth (short prompts, ~125K)
   readme_agent.png           Pi agent wall time (sum of task medians) with passes out of 12
-usage: .venv-analysis/bin/python v2/harness/readme_charts.py
+usage: .venv-analysis/bin/python harness/readme_charts.py
 """
 from __future__ import annotations
 

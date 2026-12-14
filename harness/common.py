@@ -3,7 +3,7 @@ client-observed timing, server-metric scrapers, and a macOS memory/GPU sampler.
 
 Standard library only, so it can run from any engine's Python environment without touching it.
 Machine-specific paths and API keys never live in this repository: they come from
-`v2/configs/local.toml` (git-ignored) or environment variables, and keys are never logged.
+`configs/local.toml` (git-ignored) or environment variables, and keys are never logged.
 """
 from __future__ import annotations
 

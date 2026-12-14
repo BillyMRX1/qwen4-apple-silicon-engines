@@ -1,7 +1,7 @@
 """Aggregate V2 raw records into tables, charts and three separate leaderboards.
 
-Reads   v2/results/<date>/raw/{perf,quality,agent}_*.jsonl  (never the historical folder)
-Writes  v2/results/<date>/summary/*.csv, v2/results/<date>/REPORT_TABLES.md, v2/charts/*.png
+Reads   results/<date>/raw/{perf,quality,agent}_*.jsonl  (never the historical folder)
+Writes  results/<date>/summary/*.csv, results/<date>/REPORT_TABLES.md, charts/*.png
 
 Statistics: median, min-max and n for every cell; nothing is reported from a single best run.
 Track A (same target weights) and Track B (engine-specific 8-bit formats) are never ranked together.

@@ -10,16 +10,16 @@ There are two levels:
 ```sh
 python3 -m venv .venv-analysis
 .venv-analysis/bin/pip install pandas matplotlib numpy
-.venv-analysis/bin/python v2/harness/report.py         # REPORT_TABLES.md, summary/*.csv, charts/v2_*.png
-.venv-analysis/bin/python v2/harness/leaderboards.py   # LEADERBOARDS.md, summary/leaderboard_*.csv
-.venv-analysis/bin/python v2/harness/readme_charts.py  # charts/readme_*.png
-git status --short v2/results v2/charts                # the tables and CSVs should be unchanged
+.venv-analysis/bin/python harness/report.py         # REPORT_TABLES.md, summary/*.csv, charts/v2_*.png
+.venv-analysis/bin/python harness/leaderboards.py   # LEADERBOARDS.md, summary/leaderboard_*.csv
+.venv-analysis/bin/python harness/readme_charts.py  # charts/readme_*.png
+git status --short results charts                # the tables and CSVs should be unchanged
 ```
 
-Run these from the repository root. They read `v2/results/<date>/raw/*.jsonl`, and **nothing else in `results/`**.
+Run these from the repository root. They read `results/<date>/raw/*.jsonl`, and **nothing else in `results/`**.
 
 Two parts of the published output cannot be regenerated from this repository:
-- **Private "core" quality scores.** They come from an unpublished task set kept outside Git (`v2/private/`). Without
+- **Private "core" quality scores.** They come from an unpublished task set kept outside Git (`private/`). Without
   it, the `core pass` columns are empty, and everything else regenerates the same.
 - **`REPORT.md`.** It is written by hand from these tables. Every number in it can be traced to a table or a raw
   record.
@@ -54,7 +54,7 @@ explained in that file.
 ### Configure
 
 ```sh
-cp v2/configs/local.example.toml v2/configs/local.toml   # git-ignored: fill in model and binary paths
+cp configs/local.example.toml configs/local.toml   # git-ignored: fill in model and binary paths
 ```
 
 `[production]` is optional. Use it only if a production model server runs on the same Mac and must be stopped
@@ -65,15 +65,15 @@ around each experiment. With it empty, nothing is stopped or restored.
 Configuration names are the `[name]` tables in `configs/engines.toml`, for example `splash-incoai`.
 
 ```sh
-python3 v2/harness/session.py splash-incoai --perf "--suite decode,depth --reps 3"
+python3 harness/session.py splash-incoai --perf "--suite decode,depth --reps 3"
 ```
 
-The engine is started, measured and stopped, and its raw file lands in `v2/results/<today>/raw/`. Other workloads use
+The engine is started, measured and stopped, and its raw file lands in `results/<today>/raw/`. Other workloads use
 the same session wrapper:
 
 ```sh
-python3 v2/harness/session.py CONFIG --cmd "python3 v2/harness/quality.py CONFIG --sets public --reps 2"
-python3 v2/harness/session.py CONFIG --cmd "python3 v2/harness/agent.py CONFIG --reps 3"
+python3 harness/session.py CONFIG --cmd "python3 harness/quality.py CONFIG --sets public --reps 2"
+python3 harness/session.py CONFIG --cmd "python3 harness/agent.py CONFIG --reps 3"
 ```
 
 `--cmd` can be repeated. A later command still runs if an earlier one fails. `--no-production` skips the
@@ -82,8 +82,8 @@ stop/restore hooks.
 ### Run everything that remains
 
 ```sh
-python3 v2/harness/queue.py status   # planned jobs, done jobs and attempts left (from the raw files)
-BENCH_PY=/path/to/measurement/venv/bin/python v2/scripts/resume.sh
+python3 harness/queue.py status   # planned jobs, done jobs and attempts left (from the raw files)
+BENCH_PY=/path/to/measurement/venv/bin/python scripts/resume.sh
                                      # runs every remaining job detached; keeps the Mac awake; restores production
 ```
 

@@ -1,6 +1,6 @@
 # V2 engine registry: one entry per benchmarked configuration.
 #
-# `{PLACEHOLDERS}` are filled from v2/configs/local.toml (git-ignored, see local.example.toml), plus:
+# `{PLACEHOLDERS}` are filled from configs/local.toml (git-ignored, see local.example.toml), plus:
 #   {PORT} the configuration's port   {CTX} context capacity   {KEY_FILE} a throwaway per-run API key file
 #   {WORK} the local work dir (logs, isolated engine state)
 #

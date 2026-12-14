@@ -1,6 +1,6 @@
 """Capture hardware/OS metadata so results from different M-series Macs can be compared and submitted.
 
-Writes v2/results/<date>/machine.json. No serial numbers, host names, user names or paths are recorded.
+Writes results/<date>/machine.json. No serial numbers, host names, user names or paths are recorded.
 usage: python harness/machine.py
 """
 from __future__ import annotations

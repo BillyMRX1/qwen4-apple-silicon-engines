@@ -6,7 +6,7 @@ Two clearly separated task sets (every record carries `visibility`):
   humaneval 20 (HumanEval, hidden unit tests), gsm8k 20 (GSM8K, exact numeric answer), multifile 4 (repository
   understanding), instruction 3 (programmatic format checks), tool 2 (parallel and nested arguments),
   multilingual 6 (Indonesian / Japanese / English, term and script checks), longctx 2 (needles at 32K and 120K).
-`private` (the owner's unpublished task set; only loaded when v2/private/llb exists, never committed):
+`private` (the owner's unpublished task set; only loaded when private/llb exists, never committed):
   reproduces the historical 2026-12-11 102-request suite item-for-item (`core`) plus 3 multilingual tasks.
   Only aggregate scores from it are published.
 
@@ -275,7 +275,7 @@ def jobs_for(sets):
     jobs = []
     if "core" in sets:  # historical 102-request suite: private items + the public items it always contained
         if not HAVE_PRIVATE:
-            raise SystemExit("set `core` needs the private task set in v2/private/llb")
+            raise SystemExit("set `core` needs the private task set in private/llb")
         for t in CODING_TASKS_V2:
             jobs.append(("private", "coding", t.task_id, t.prompt, None, lambda r, t=t: safe(verify_coding_pytest, r["content"], t.test_code)))
         for t in REASONING_TASKS_V2:

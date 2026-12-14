@@ -5,11 +5,11 @@
 #   * every experiment runs in a guarded session (production stopped/restored around it)
 #   * on completion, failure or interruption: recovers any interrupted session, makes sure production is up and
 #     healthy, and regenerates the report tables
-# usage: v2/scripts/resume.sh            (status: v2/scripts/resume.sh --status; stop: v2/scripts/resume.sh --stop)
+# usage: scripts/resume.sh            (status: scripts/resume.sh --status; stop: scripts/resume.sh --stop)
 set -u
 V2="$(cd "$(dirname "$0")/.." && pwd)"
 PY="${BENCH_PY:-$HOME/AI/models/_benchmarks/local-llm-bench/.venv/bin/python}"
-ANALYSIS_PY="$V2/../.venv-analysis/bin/python"
+ANALYSIS_PY="${ANALYSIS_PY:-$V2/.venv-analysis/bin/python}"
 WORK="$("$PY" -c "import sys;sys.path.insert(0,'$V2/harness');from common import work_dir;print(work_dir())")"
 LOG="$WORK/resume.log"
 LOCK="$WORK/resume.lock"
@@ -63,7 +63,7 @@ finish() {
   pkill -TERM -f "$V2/harness/session.py" 2>/dev/null
   for _ in $(seq 1 90); do pgrep -f "$V2/harness/session.py" >/dev/null || break; sleep 2; done   # let teardown finish
   restore_production
-  [ -x "$ANALYSIS_PY" ] && (cd "$V2/.." && "$ANALYSIS_PY" v2/harness/report.py >/dev/null 2>&1 && echo "[$(date +%T)] report tables regenerated")
+  [ -x "$ANALYSIS_PY" ] && (cd "$V2" && "$ANALYSIS_PY" harness/report.py >/dev/null 2>&1 && echo "[$(date +%T)] report tables regenerated")
   rm -f "$LOCK"
   echo "[$(date +%T)] resume.sh finished (exit $rc)"
 }

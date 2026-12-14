@@ -1,4 +1,4 @@
-"""Start and stop one benchmark engine configuration from v2/configs/engines.toml.
+"""Start and stop one benchmark engine configuration from configs/engines.toml.
 
 Each engine runs in its own process group, so stopping it removes every child process.
 An engine is only started when its port is free and no other large model is resident

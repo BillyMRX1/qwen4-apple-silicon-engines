@@ -7,7 +7,7 @@ OpenAI-compatible HTTP API that real clients use:
 - agentic coding with Pi, graded by hidden tests;
 - memory at matched context depth.
 
-The historical V1 study (Qwen3, MLX-LM vs llama.cpp, repository root) is unchanged.
+The earlier Qwen3 study (MLX-LM vs llama.cpp) lives in its own repository, [apple-silicon-llm-bench](https://github.com/BillyMRX1/apple-silicon-llm-bench), and is unchanged.
 
 **Machine:** Mac Studio, M5 Max (40-core GPU), 128 GB, macOS 27.3. One engine resident at a time, batch size 1.
 Measured 2026-12-11 → 2026-12-12.
