@@ -1,10 +1,10 @@
 #,config,weights,decode median [min–max] (n),greedy tok/s,TTFT 32K s,deepest ctx,TTFT deepest s,public pass,private pass,agent passed,undelivered,missing tool calls,loops,errors
 1,splash-incoai,UD-Q8_K_XL GGUF,178.6 [125–235] (n=21),204.3,6.74,"125,000",27.2,97.0%,98.9%,11/12,0,1,3,0
-2,splash-radixark,UD-Q8_K_XL GGUF,177.0 [119–239] (n=21),199.3,—,—,—,—,—,,0,1,0,0
-3,splash-incoai-bf16kv,UD-Q8_K_XL GGUF,174.3 [123–247] (n=21),—,7.07,"125,000",28.7,—,—,,0,0,0,0
-4,llama-prod-mtp,UD-Q8_K_XL GGUF,105.6 [78–118] (n=21),—,—,—,—,—,—,,0,0,0,0
+2,splash-radixark,UD-Q8_K_XL GGUF,177.0 [119–239] (n=21),199.3,—,—,—,—,—,—,0,1,0,0
+3,splash-incoai-bf16kv,UD-Q8_K_XL GGUF,174.3 [123–247] (n=21),—,7.07,"125,000",28.7,—,—,—,0,0,0,0
+4,llama-prod-mtp,UD-Q8_K_XL GGUF,105.6 [78–118] (n=21),—,—,—,—,—,—,—,0,0,0,0
 5,llama-up-mtp,UD-Q8_K_XL GGUF,105.2 [78–119] (n=21),104.1,20.4,"125,000",82.0,97.0%,97.8%,12/12,0,0,3,0
-6,llama-up-dflash2-incoai,UD-Q8_K_XL GGUF,77.2 [52–93] (n=21),71.3,—,—,—,—,—,,0,0,0,0
-7,llama-up-dflash2-incoai-prob,UD-Q8_K_XL GGUF,76.6 [52–96] (n=21),72.3,—,—,—,—,—,,0,0,0,0
-8,llama-up-dflash2-radixark,UD-Q8_K_XL GGUF,75.1 [49–89] (n=21),70.1,—,—,—,—,—,,0,0,0,0
-9,llama-up-nospec,UD-Q8_K_XL GGUF,67.7 [67–68] (n=21),67.8,18.7,"125,000",74.9,—,—,,0,0,0,0
+6,llama-up-dflash2-incoai,UD-Q8_K_XL GGUF,77.2 [52–93] (n=21),71.3,—,—,—,—,—,—,0,0,0,0
+7,llama-up-dflash2-incoai-prob,UD-Q8_K_XL GGUF,76.6 [52–96] (n=21),72.3,—,—,—,—,—,—,0,0,0,0
+8,llama-up-dflash2-radixark,UD-Q8_K_XL GGUF,75.1 [49–89] (n=21),70.1,—,—,—,—,—,—,0,0,0,0
+9,llama-up-nospec,UD-Q8_K_XL GGUF,67.7 [67–68] (n=21),67.8,18.7,"125,000",74.9,—,—,—,0,0,0,0

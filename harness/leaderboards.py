@@ -146,6 +146,8 @@ def fmt(df, cols):
                 out[c] = out[c].map(lambda x: "—" if pd.isna(x) else f"{x:.1%}")
             else:
                 out[c] = out[c].map(lambda x: "—" if pd.isna(x) else (f"{x:.2f}" if abs(x) < 10 else f"{x:.1f}"))
+        elif out[c].dtype.kind not in "iub":
+            out[c] = out[c].map(lambda x: "—" if pd.isna(x) else x).astype(object)
     out.insert(0, "#", range(1, len(out) + 1))
     return out
 
