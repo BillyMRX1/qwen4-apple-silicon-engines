@@ -9,11 +9,13 @@ How to read the numbers:
 - **greedy tok/s**: median over the 7 categories at T 0 (one request each).
 - **TTFT**: cold time to first token in seconds, median of the cold repetitions at that prompt length. "deepest ctx" is the longest prompt actually tested (not the configured context capacity).
 - **pass columns**: share of graded items or agent runs passed, with Wilson 95% intervals where shown.
+- **public pass** is reproducible: 132 graded items per configuration from tasks committed in `tasks/public/` and `harness/quality.py`, with every per-item record in `results/*/raw/quality_*.jsonl`.
+- **private pass** is an **aggregate score from an unpublished task set** (90 items per configuration). Its tasks and per-item records are not in this repository, so it cannot be reproduced or audited from here; treat it as supplementary.
 
 
 ## Same-weight Q8 (Track A: identical UD-Q8_K_XL weights; engine and drafter differ)
 
-| # | config | weights | decode median [min–max] (n) | greedy tok/s | TTFT 32K s | deepest ctx | TTFT deepest s | public pass | core pass | agent passed | undelivered | missing tool calls | loops | errors |
+| # | config | weights | decode median [min–max] (n) | greedy tok/s | TTFT 32K s | deepest ctx | TTFT deepest s | public pass | private pass | agent passed | undelivered | missing tool calls | loops | errors |
 |---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|
 | 1 | splash-incoai | UD-Q8_K_XL GGUF | 178.6 [125–235] (n=21) | 204.3 | 6.74 | 125,000 | 27.2 | 97.0% | 98.9% | 11/12 | 0 | 1 | 3 | 0 |
 | 2 | splash-radixark | UD-Q8_K_XL GGUF | 177.0 [119–239] (n=21) | 199.3 | — | — | — | — | — | nan | 0 | 1 | 0 | 0 |
@@ -28,7 +30,7 @@ How to read the numbers:
 
 ## High-precision formats (Tracks A + B: 8-bit-class weights, engine-specific formats)
 
-| # | config | weights | decode median [min–max] (n) | greedy tok/s | TTFT 32K s | deepest ctx | TTFT deepest s | public pass | core pass | agent passed | undelivered | missing tool calls | loops | errors |
+| # | config | weights | decode median [min–max] (n) | greedy tok/s | TTFT 32K s | deepest ctx | TTFT deepest s | public pass | private pass | agent passed | undelivered | missing tool calls | loops | errors |
 |---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|
 | 1 | splash-incoai | UD-Q8_K_XL GGUF | 178.6 [125–235] (n=21) | 204.3 | 6.74 | 125,000 | 27.2 | 97.0% | 98.9% | 11/12 | 0 | 1 | 3 | 0 |
 | 2 | splash-radixark | UD-Q8_K_XL GGUF | 177.0 [119–239] (n=21) | 199.3 | — | — | — | — | — | nan | 0 | 1 | 0 | 0 |
@@ -47,7 +49,7 @@ How to read the numbers:
 
 ## Max speed (any weight format; Q4 included; quality shown alongside, never hidden)
 
-| # | config | weights | decode median [min–max] (n) | greedy tok/s | TTFT 32K s | deepest ctx | TTFT deepest s | public pass | core pass | agent passed | undelivered | missing tool calls | loops | errors |
+| # | config | weights | decode median [min–max] (n) | greedy tok/s | TTFT 32K s | deepest ctx | TTFT deepest s | public pass | private pass | agent passed | undelivered | missing tool calls | loops | errors |
 |---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|
 | 1 | mometal-mlx4-dflash2 | mlx-community 4-bit | 291.0 [186–354] (n=21) | 312.5 | 10.0 | 125,000 | 39.6 | 89.4% | 94.4% | 12/12 | 0 | 0 | 3 | 0 |
 | 2 | splash-q4k-incoai | ggml-org Q4_K GGUF | 250.3 [163–328] (n=21) | 282.2 | 6.28 | 125,000 | 25.6 | 90.9% | 97.8% | 12/12 | 0 | 0 | 3 | 0 |
@@ -90,7 +92,7 @@ How to read the numbers:
 
 ## Quality-adjusted (EXPERIMENTAL HEURISTIC: decode x public pass rate. Not a validated measure of intelligence, usefulness or productivity; it ignores latency, agent results and the confidence intervals. 'vs best' in percentage points)
 
-| # | config | weights | quality-adjusted tok/s | decode tok/s | public pass | public 95% CI | quality vs best (pp) | core pass | core 95% CI | agent pass |
+| # | config | weights | quality-adjusted tok/s | decode tok/s | public pass | public 95% CI | quality vs best (pp) | private pass | private 95% CI | agent pass |
 |---|---|---|---|---|---|---|---|---|---|---|
 | 1 | mometal-mlx4-dflash2 | mlx-community 4-bit | 260.1 | 291.0 | 89.4% | 83.0%–93.6% | -7.60 | 94.4% | 87.6%–97.6% | 100.0% |
 | 2 | splash-q4k-incoai | ggml-org Q4_K GGUF | 227.5 | 250.3 | 90.9% | 84.8%–94.7% | -6.10 | 97.8% | 92.3%–99.4% | 100.0% |

@@ -71,8 +71,9 @@ makes no claim of proven distribution preservation for any engine.
 - **public set** (reproducible): 20 HumanEval problems (unit tests), 20 GSM8K problems (exact answer), 4 multi-file
   repository questions, 3 instruction-format checks, 2 multi-tool calls, 6 Indonesian/Japanese/English tasks,
   needles at 32K and 120K tokens. All at `reasoning_effort: low`, T 1.0. Every output is scanned for loops.
-- **private set**: the owner's unpublished task set that reproduces the historical 102-request suite; only aggregate
-  scores are published.
+- **private set** (supplementary): the author's unpublished task set, which reproduces the historical 102-request
+  suite. Only aggregate pass rates are published, so these scores cannot be reproduced or audited from this
+  repository. Every conclusion rests on the public set.
 
 ## Agentic coding (`harness/agent.py`, Track C)
 

@@ -5,63 +5,63 @@ A,decode prose,splash-incoai-bf16kv,127.6 tok/s (n=3),splash-incoai (126.0),tie 
 A,decode python,splash-incoai,200.5 tok/s (n=3),splash-incoai-bf16kv (199.6),tie (within spread)
 A,decode reasoning,splash-incoai,178.6 tok/s (n=3),splash-radixark (177.0),tie (within spread)
 A,decode rust,splash-incoai,172.2 tok/s (n=3),splash-radixark (171.9),tie (within spread)
-A,decode toolcall,splash-radixark,163.9 tok/s (n=3),splash-incoai (151.0),clear
-A,cold TTFT 1024 tok,splash-incoai,0.24 s (n=3),splash-incoai-bf16kv (0.26),clear
-A,cold TTFT 4096 tok,splash-incoai,0.84 s (n=3),splash-incoai-bf16kv (0.87),clear
-A,cold TTFT 16384 tok,splash-incoai,3.28 s (n=3),splash-incoai-bf16kv (3.41),clear
-A,cold TTFT 32768 tok,splash-incoai,6.74 s (n=3),splash-incoai-bf16kv (7.07),clear
-A,cold TTFT 65536 tok,splash-incoai,13.88 s (n=3),splash-incoai-bf16kv (14.66),clear
-A,cold TTFT 125000 tok,splash-incoai,27.24 s (n=3),splash-incoai-bf16kv (28.67),clear
-A,e2e in1024_out1024,splash-incoai,4.98 s (n=3),llama-up-mtp (9.57),clear
-A,e2e in1024_out256,splash-incoai,1.38 s (n=3),llama-up-mtp (3.05),clear
-A,e2e in1024_out64,splash-incoai,0.55 s (n=3),llama-up-mtp (1.39),clear
-A,e2e in32768_out1024,splash-incoai,11.36 s (n=3),llama-up-mtp (29.46),clear
-A,e2e in32768_out256,splash-incoai,7.82 s (n=3),llama-up-mtp (22.77),clear
-A,e2e in32768_out64,splash-incoai,7.05 s (n=3),llama-up-mtp (21.03),clear
-A,e2e in8192_out1024,splash-incoai,6.22 s (n=3),llama-up-mtp (14.47),clear
-A,e2e in8192_out256,splash-incoai,2.69 s (n=3),llama-up-mtp (7.56),clear
-A,e2e in8192_out64,splash-incoai,1.93 s (n=3),llama-up-mtp (5.71),clear
+A,decode toolcall,splash-radixark,163.9 tok/s (n=3),splash-incoai (151.0),outside spread (n=3; not a significance test)
+A,cold TTFT 1024 tok,splash-incoai,0.24 s (n=3),splash-incoai-bf16kv (0.26),outside spread (n=3; not a significance test)
+A,cold TTFT 4096 tok,splash-incoai,0.84 s (n=3),splash-incoai-bf16kv (0.87),outside spread (n=3; not a significance test)
+A,cold TTFT 16384 tok,splash-incoai,3.28 s (n=3),splash-incoai-bf16kv (3.41),outside spread (n=3; not a significance test)
+A,cold TTFT 32768 tok,splash-incoai,6.74 s (n=3),splash-incoai-bf16kv (7.07),outside spread (n=3; not a significance test)
+A,cold TTFT 65536 tok,splash-incoai,13.88 s (n=3),splash-incoai-bf16kv (14.66),outside spread (n=3; not a significance test)
+A,cold TTFT 125000 tok,splash-incoai,27.24 s (n=3),splash-incoai-bf16kv (28.67),outside spread (n=3; not a significance test)
+A,e2e in1024_out1024,splash-incoai,4.98 s (n=3),llama-up-mtp (9.57),outside spread (n=3; not a significance test)
+A,e2e in1024_out256,splash-incoai,1.38 s (n=3),llama-up-mtp (3.05),outside spread (n=3; not a significance test)
+A,e2e in1024_out64,splash-incoai,0.55 s (n=3),llama-up-mtp (1.39),outside spread (n=3; not a significance test)
+A,e2e in32768_out1024,splash-incoai,11.36 s (n=3),llama-up-mtp (29.46),outside spread (n=3; not a significance test)
+A,e2e in32768_out256,splash-incoai,7.82 s (n=3),llama-up-mtp (22.77),outside spread (n=3; not a significance test)
+A,e2e in32768_out64,splash-incoai,7.05 s (n=3),llama-up-mtp (21.03),outside spread (n=3; not a significance test)
+A,e2e in8192_out1024,splash-incoai,6.22 s (n=3),llama-up-mtp (14.47),outside spread (n=3; not a significance test)
+A,e2e in8192_out256,splash-incoai,2.69 s (n=3),llama-up-mtp (7.56),outside spread (n=3; not a significance test)
+A,e2e in8192_out64,splash-incoai,1.93 s (n=3),llama-up-mtp (5.71),outside spread (n=3; not a significance test)
 B,decode csharp,dankattn-prime,184.7 tok/s (n=3),omlx-oq8e-dflash2 (181.3),tie (within spread)
-B,decode json,dankattn-prime,198.3 tok/s (n=3),mtplx-oq (180.9),clear
-B,decode prose,omlx-oq8e-dflash2,138.6 tok/s (n=3),dankattn-prime (120.2),clear
+B,decode json,dankattn-prime,198.3 tok/s (n=3),mtplx-oq (180.9),outside spread (n=3; not a significance test)
+B,decode prose,omlx-oq8e-dflash2,138.6 tok/s (n=3),dankattn-prime (120.2),outside spread (n=3; not a significance test)
 B,decode python,omlx-oq8e-dflash2,186.9 tok/s (n=3),mtplx-oq (179.0),tie (within spread)
 B,decode reasoning,dankattn-prime,177.2 tok/s (n=3),omlx-oq8e-dflash2 (169.5),tie (within spread)
 B,decode rust,omlx-oq8e-dflash2,171.2 tok/s (n=3),mtplx-oq (169.2),tie (within spread)
-B,decode toolcall,omlx-oq8e-dflash2,131.9 tok/s (n=3),dankattn-prime (127.9),clear
+B,decode toolcall,omlx-oq8e-dflash2,131.9 tok/s (n=3),dankattn-prime (127.9),outside spread (n=3; not a significance test)
 B,cold TTFT 1024 tok,dankattn-prime,0.26 s (n=3),mtplx-oq (0.29),tie (within spread)
 B,cold TTFT 4096 tok,omlx-oq8e-nospec,0.74 s (n=3),omlx-oq8e-dflash2 (0.74),tie (within spread)
-B,cold TTFT 16384 tok,omlx-oq8e-nospec,2.78 s (n=3),omlx-oq8e-dflash2 (2.80),clear
-B,cold TTFT 32768 tok,omlx-oq8e-nospec,5.61 s (n=3),omlx-oq8e-dflash2 (5.64),clear
-B,cold TTFT 65536 tok,omlx-oq8e-nospec,11.27 s (n=3),omlx-oq8e-dflash2 (11.35),clear
+B,cold TTFT 16384 tok,omlx-oq8e-nospec,2.78 s (n=3),omlx-oq8e-dflash2 (2.80),outside spread (n=3; not a significance test)
+B,cold TTFT 32768 tok,omlx-oq8e-nospec,5.61 s (n=3),omlx-oq8e-dflash2 (5.64),outside spread (n=3; not a significance test)
+B,cold TTFT 65536 tok,omlx-oq8e-nospec,11.27 s (n=3),omlx-oq8e-dflash2 (11.35),outside spread (n=3; not a significance test)
 B,cold TTFT 125000 tok,omlx-oq8e-nospec,21.71 s (n=3),omlx-oq8e-dflash2 (21.83),tie (within spread)
 B,e2e in1024_out1024,dankattn-prime,5.19 s (n=3),omlx-oq8e-dflash2 (5.48),tie (within spread)
 B,e2e in1024_out256,omlx-oq8e-dflash2,1.61 s (n=3),dankattn-prime (1.63),tie (within spread)
 B,e2e in1024_out64,dankattn-prime,0.56 s (n=3),omlx-oq8e-dflash2 (0.70),tie (within spread)
 B,e2e in32768_out1024,omlx-oq8e-dflash2,11.83 s (n=3),mtplx-oq (12.41),tie (within spread)
-B,e2e in32768_out256,mtplx-oq,7.09 s (n=3),omlx-oq8e-dflash2 (7.40),clear
+B,e2e in32768_out256,mtplx-oq,7.09 s (n=3),omlx-oq8e-dflash2 (7.40),outside spread (n=3; not a significance test)
 B,e2e in32768_out64,mtplx-oq,6.12 s (n=3),omlx-oq8e-dflash2 (6.13),tie (within spread)
-B,e2e in8192_out1024,dankattn-prime,6.84 s (n=3),omlx-oq8e-dflash2 (7.10),clear
+B,e2e in8192_out1024,dankattn-prime,6.84 s (n=3),omlx-oq8e-dflash2 (7.10),outside spread (n=3; not a significance test)
 B,e2e in8192_out256,omlx-oq8e-dflash2,2.91 s (n=3),mtplx-oq (2.94),tie (within spread)
-B,e2e in8192_out64,omlx-oq8e-dflash2,1.91 s (n=3),mtplx-oq (1.95),clear
-X,decode csharp,mometal-mlx4-dflash2,331.9 tok/s (n=3),splash-q4k-incoai (287.3),clear
-X,decode json,mometal-mlx4-dflash2,324.0 tok/s (n=3),splash-q4k-incoai (297.9),clear
-X,decode prose,mometal-mlx4-dflash2,201.8 tok/s (n=3),omlx-mlx4-dflash2 (173.3),clear
-X,decode python,mometal-mlx4-dflash2,308.6 tok/s (n=3),splash-q4k-incoai (250.3),clear
-X,decode reasoning,mometal-mlx4-dflash2,291.0 tok/s (n=3),splash-q4k-incoai (264.3),clear
+B,e2e in8192_out64,omlx-oq8e-dflash2,1.91 s (n=3),mtplx-oq (1.95),outside spread (n=3; not a significance test)
+X,decode csharp,mometal-mlx4-dflash2,331.9 tok/s (n=3),splash-q4k-incoai (287.3),outside spread (n=3; not a significance test)
+X,decode json,mometal-mlx4-dflash2,324.0 tok/s (n=3),splash-q4k-incoai (297.9),outside spread (n=3; not a significance test)
+X,decode prose,mometal-mlx4-dflash2,201.8 tok/s (n=3),omlx-mlx4-dflash2 (173.3),outside spread (n=3; not a significance test)
+X,decode python,mometal-mlx4-dflash2,308.6 tok/s (n=3),splash-q4k-incoai (250.3),outside spread (n=3; not a significance test)
+X,decode reasoning,mometal-mlx4-dflash2,291.0 tok/s (n=3),splash-q4k-incoai (264.3),outside spread (n=3; not a significance test)
 X,decode rust,mometal-mlx4-dflash2,246.7 tok/s (n=3),omlx-mlx4-dflash2 (230.2),tie (within spread)
 X,decode toolcall,splash-q4k-incoai,223.6 tok/s (n=3),mometal-mlx4-dflash2 (217.1),tie (within spread)
-X,cold TTFT 1024 tok,splash-q4k-incoai,0.21 s (n=3),omlx-mlx4-dflash2 (0.27),clear
+X,cold TTFT 1024 tok,splash-q4k-incoai,0.21 s (n=3),omlx-mlx4-dflash2 (0.27),outside spread (n=3; not a significance test)
 X,cold TTFT 4096 tok,omlx-mlx4-dflash2,0.72 s (n=3),splash-q4k-incoai (0.76),tie (within spread)
-X,cold TTFT 16384 tok,omlx-mlx4-dflash2,2.73 s (n=3),splash-q4k-incoai (3.05),clear
-X,cold TTFT 32768 tok,omlx-mlx4-dflash2,5.52 s (n=3),splash-q4k-incoai (6.28),clear
-X,cold TTFT 65536 tok,omlx-mlx4-dflash2,11.14 s (n=3),splash-q4k-incoai (13.00),clear
-X,cold TTFT 125000 tok,omlx-mlx4-dflash2,21.48 s (n=3),splash-q4k-incoai (25.61),clear
+X,cold TTFT 16384 tok,omlx-mlx4-dflash2,2.73 s (n=3),splash-q4k-incoai (3.05),outside spread (n=3; not a significance test)
+X,cold TTFT 32768 tok,omlx-mlx4-dflash2,5.52 s (n=3),splash-q4k-incoai (6.28),outside spread (n=3; not a significance test)
+X,cold TTFT 65536 tok,omlx-mlx4-dflash2,11.14 s (n=3),splash-q4k-incoai (13.00),outside spread (n=3; not a significance test)
+X,cold TTFT 125000 tok,omlx-mlx4-dflash2,21.48 s (n=3),splash-q4k-incoai (25.61),outside spread (n=3; not a significance test)
 X,e2e in1024_out1024,mometal-mlx4-dflash2,3.31 s (n=3),splash-q4k-incoai (3.64),tie (within spread)
-X,e2e in1024_out256,splash-q4k-incoai,1.12 s (n=3),omlx-mlx4-dflash2 (1.24),clear
-X,e2e in1024_out64,splash-q4k-incoai,0.42 s (n=3),omlx-mlx4-dflash2 (0.58),clear
+X,e2e in1024_out256,splash-q4k-incoai,1.12 s (n=3),omlx-mlx4-dflash2 (1.24),outside spread (n=3; not a significance test)
+X,e2e in1024_out64,splash-q4k-incoai,0.42 s (n=3),omlx-mlx4-dflash2 (0.58),outside spread (n=3; not a significance test)
 X,e2e in32768_out1024,splash-q4k-incoai,9.79 s (n=3),omlx-mlx4-dflash2 (10.15),tie (within spread)
-X,e2e in32768_out256,omlx-mlx4-dflash2,6.88 s (n=3),splash-q4k-incoai (7.09),clear
-X,e2e in32768_out64,omlx-mlx4-dflash2,5.96 s (n=3),splash-q4k-incoai (6.48),clear
-X,e2e in8192_out1024,splash-q4k-incoai,5.03 s (n=3),mometal-mlx4-dflash2 (5.48),clear
-X,e2e in8192_out256,splash-q4k-incoai,2.34 s (n=3),omlx-mlx4-dflash2 (2.55),clear
+X,e2e in32768_out256,omlx-mlx4-dflash2,6.88 s (n=3),splash-q4k-incoai (7.09),outside spread (n=3; not a significance test)
+X,e2e in32768_out64,omlx-mlx4-dflash2,5.96 s (n=3),splash-q4k-incoai (6.48),outside spread (n=3; not a significance test)
+X,e2e in8192_out1024,splash-q4k-incoai,5.03 s (n=3),mometal-mlx4-dflash2 (5.48),outside spread (n=3; not a significance test)
+X,e2e in8192_out256,splash-q4k-incoai,2.34 s (n=3),omlx-mlx4-dflash2 (2.55),outside spread (n=3; not a significance test)
 X,e2e in8192_out64,splash-q4k-incoai,1.73 s (n=3),omlx-mlx4-dflash2 (1.73),tie (within spread)

@@ -89,7 +89,7 @@ def base_metrics(perf, qual, agent, mem, meta):
         pub = qual[qual.get("visibility", pd.Series("public", index=qual.index)) == "public"]
         core = private_core()   # aggregate pass/fail only; task text never leaves private
         needle = pub[pub.category.astype(str).str.contains("needle", na=False)]
-        for name, src in (("public", pub), ("core", core)):
+        for name, src in (("public", pub), ("private", core)):
             if src.empty:
                 continue
             agg = src.groupby("config")["pass"].agg(["sum", "count"])
@@ -164,7 +164,7 @@ def main():
     m = m[m.n > 0].copy()
     m["decode median [min–max] (n)"] = spread(m)
     speed_cols = ["config", "weights", "decode median [min–max] (n)", "greedy tok/s", "TTFT 32K s", "deepest ctx", "TTFT deepest s",
-                  "public pass", "core pass", "agent passed", "undelivered", "missing tool calls", "loops", "errors"]
+                  "public pass", "private pass", "agent passed", "undelivered", "missing tool calls", "loops", "errors"]
     boards = {}
     boards["1_same_weight_q8"] = ("Same-weight Q8 (Track A: identical UD-Q8_K_XL weights; engine and drafter differ)",
                                   fmt(m[m.track == "A"].sort_values("decode tok/s", ascending=False), speed_cols))
@@ -185,7 +185,7 @@ def main():
         q = q.sort_values("quality-adjusted tok/s", ascending=False)
         boards["5_quality_adjusted"] = ("Quality-adjusted (EXPERIMENTAL HEURISTIC: decode x public pass rate. Not a validated measure of intelligence, usefulness or productivity; it ignores latency, agent results and the confidence intervals. 'vs best' in percentage points)",
                                         fmt(q, ["config", "weights", "quality-adjusted tok/s", "decode tok/s", "public pass",
-                                                "public 95% CI", "quality vs best (pp)", "core pass", "core 95% CI", "agent pass"]))
+                                                "public 95% CI", "quality vs best (pp)", "private pass", "private 95% CI", "agent pass"]))
     lc = m[m["TTFT deepest s"].notna() & (m["deepest ctx"] == "125,000")].sort_values("TTFT deepest s")
     boards["r_long_context"] = ("Long context (cold TTFT at the deepest depth ~125K; lower is better)",
                                 fmt(lc, ["config", "weights", "deepest ctx", "TTFT deepest s", "decode at deepest",
@@ -221,7 +221,12 @@ def main():
              "- **greedy tok/s**: median over the 7 categories at T 0 (one request each).",
              "- **TTFT**: cold time to first token in seconds, median of the cold repetitions at that prompt length. "
              "\"deepest ctx\" is the longest prompt actually tested (not the configured context capacity).",
-             "- **pass columns**: share of graded items or agent runs passed, with Wilson 95% intervals where shown.\n"]
+             "- **pass columns**: share of graded items or agent runs passed, with Wilson 95% intervals where shown.",
+             "- **public pass** is reproducible: 132 graded items per configuration from tasks committed in `tasks/public/` "
+             "and `harness/quality.py`, with every per-item record in `results/*/raw/quality_*.jsonl`.",
+             "- **private pass** is an **aggregate score from an unpublished task set** (90 items per configuration). "
+             "Its tasks and per-item records are not in this repository, so it cannot be reproduced or audited from "
+             "here; treat it as supplementary.\n"]
     for k, (title, t) in boards.items():
         t.to_csv(out / "summary" / f"leaderboard_{k}.csv", index=False)
         parts += [f"\n## {title}\n", md(t)]

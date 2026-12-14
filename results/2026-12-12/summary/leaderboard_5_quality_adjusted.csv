@@ -1,4 +1,4 @@
-#,config,weights,quality-adjusted tok/s,decode tok/s,public pass,public 95% CI,quality vs best (pp),core pass,core 95% CI,agent pass
+#,config,weights,quality-adjusted tok/s,decode tok/s,public pass,public 95% CI,quality vs best (pp),private pass,private 95% CI,agent pass
 1,mometal-mlx4-dflash2,mlx-community 4-bit,260.1,291.0,89.4%,83.0%–93.6%,-7.60,94.4%,87.6%–97.6%,100.0%
 2,splash-q4k-incoai,ggml-org Q4_K GGUF,227.5,250.3,90.9%,84.8%–94.7%,-6.10,97.8%,92.3%–99.4%,100.0%
 3,omlx-mlx4-dflash2,mlx-community 4-bit,201.6,227.4,88.6%,82.1%–93.0%,-8.30,94.4%,87.6%–97.6%,91.7%

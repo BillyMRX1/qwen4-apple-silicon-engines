@@ -201,21 +201,21 @@ def winners(perf):
             if r:
                 st, tie = r
                 rows.append({"track": track, "workload": f"decode {cat}", "winner": st.index[0], "value": f"{st.iloc[0]['median']:.1f} tok/s (n={int(st.iloc[0]['count'])})",
-                             "runner-up": f"{st.index[1]} ({st.iloc[1]['median']:.1f})" if len(st) > 1 else "—", "separation": "tie (within spread)" if tie else "clear"})
+                             "runner-up": f"{st.index[1]} ({st.iloc[1]['median']:.1f})" if len(st) > 1 else "—", "separation": "tie (within spread)" if tie else "outside spread (n=3; not a significance test)"})
         dd = t[(t.suite == "depth") & (t.cache_state == "cold")]
         for ctx, g in dd.groupby("ctx_target"):
             r = _pick(g, "client_ttft_s", False)
             if r:
                 st, tie = r
                 rows.append({"track": track, "workload": f"cold TTFT {int(ctx)} tok", "winner": st.index[0], "value": f"{st.iloc[0]['median']:.2f} s (n={int(st.iloc[0]['count'])})",
-                             "runner-up": f"{st.index[1]} ({st.iloc[1]['median']:.2f})" if len(st) > 1 else "—", "separation": "tie (within spread)" if tie else "clear"})
+                             "runner-up": f"{st.index[1]} ({st.iloc[1]['median']:.2f})" if len(st) > 1 else "—", "separation": "tie (within spread)" if tie else "outside spread (n=3; not a significance test)"})
         e = t[t.suite == "e2e"]
         for lab, g in e.groupby("label"):
             r = _pick(g, "client_total_s", False)
             if r:
                 st, tie = r
                 rows.append({"track": track, "workload": f"e2e {lab}", "winner": st.index[0], "value": f"{st.iloc[0]['median']:.2f} s (n={int(st.iloc[0]['count'])})",
-                             "runner-up": f"{st.index[1]} ({st.iloc[1]['median']:.2f})" if len(st) > 1 else "—", "separation": "tie (within spread)" if tie else "clear"})
+                             "runner-up": f"{st.index[1]} ({st.iloc[1]['median']:.2f})" if len(st) > 1 else "—", "separation": "tie (within spread)" if tie else "outside spread (n=3; not a significance test)"})
     return pd.DataFrame(rows)
 
 
@@ -341,7 +341,7 @@ def main():
     titles = {"decode_sampled": "Decode by category, sampled (T=1.0), tok/s", "decode_greedy": "Decode by category, greedy, tok/s",
               "depth": "Context depth (thinking off, 512 output tokens)", "exactness_greedy": "Greedy text agreement on the same weights (Track A, Track X; agreement is not a proof of distribution preservation)",
               "quality": "Quality suite (pass/total)",
-              "winners": "Per-workload winners (within each track)", "e2e": "End-to-end request latency (input x output tokens, cold)",
+              "winners": "Per-workload winners by median (within each track; n=3 per cell, descriptive only)", "e2e": "End-to-end request latency (input x output tokens, cold)",
               "longgen": "Sustained generation (1K / 4K / 10K output-token caps)", "failures": "Failed requests, early EOS, loops, incomplete outputs",
               "speed_vs_quality": "Speed vs quality (public set)", "agent": "Track C: Pi agentic coding", "memory": "Peak SYSTEM-WIDE wired memory per run (OS + all processes + engine; compare only rows of the same suite, i.e. the same context depth)"}
     for k, t in tables.items():

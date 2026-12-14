@@ -3,7 +3,8 @@
 Machine: Mac Studio, **M5 Max** (40-core GPU), 128 GB, macOS 27.3, `iogpu.wired_limit_mb` 114688, AC power
 (`results/2026-12-11/machine.json`). One engine resident at a time, batch size 1.
 
-Every number below comes from raw records in `results/2026-12-11/raw` and `results/2026-12-12/raw`. The full tables
+Every number below comes from raw records in `results/2026-12-11/raw` and `results/2026-12-12/raw`, except the
+private-set quality scores, whose per-item records are not published (see "Quality"). The full tables
 are in [`REPORT_TABLES.md`](REPORT_TABLES.md) and the five leaderboards are in [`LEADERBOARDS.md`](LEADERBOARDS.md).
 Cells read **median [min–max] (n)**. "Decode" is the client-observed rate from the first to the last streamed token,
 computed from **delivered** tokens. It uses T 1.0, top_p 0.95, top_k 20, thinking off, and 512 tokens across 7
@@ -36,7 +37,7 @@ Labels used for results:
 | 3. Fastest agentic (Pi, hidden tests) | **Splash on Q4_K**: 12/12 passed, 41 s total (sum of the median wall time per task). Among 8-bit configurations Splash Q8 was fastest (64.5 s) but passed 11/12; oMLX oQ8e passed 12/12 in 90.4 s. With 12 runs each, this study cannot tell whether that one failure reflects a real reliability difference; see "Agentic results" | Track C, 4 tasks × 3 reps |
 | 4. Long context (longest tested prompt, ~125K tokens) | **oMLX** (oQ8e or MLX 4-bit): 21.5–21.8 s cold TTFT. MTPLX 22.5 s, Splash Q8 27.2 s, DankAttn 31.6 s, llama.cpp 74.9–82.0 s, Tokspur 143 s. Splash keeps the fastest decode at depth among 8-bit engines (191 tok/s) | depth suite, 3 cold reps |
 | 5. Memory efficiency (matched depth) | **mometal MLX 4-bit**: 8.5 tok/s per GB at short prompts (34.2 GB), then Splash Q4_K at 7.7 (32.6 GB). Splash Q8: 48.8 GB at short prompts, 57.0 GB at 125K | peak **system-wide** wired memory, 1 Hz, compared only within the same suite; see "Memory" |
-| 6. Best production backend | **Keep Splash 1.8.0 + incoai DFlash2 on UD-Q8_K_XL** (current production) | see "Production recommendation" |
+| 6. Recommended backend for this setup | **Splash 1.8.0 + incoai DFlash2 on UD-Q8_K_XL** (the author's existing production server; no change) | see "Recommendation for this setup" |
 | Does Tokspur's advertised 390–405 tok/s reproduce? | **Not under our tested conditions.** Tokspur's own timer gave a median of 185–192 tok/s here. Rates near 400 tok/s did occur on this Mac, but only for other engines, on 4-bit weights and predictable code, and the highest was a single run | see "Tokspur's advertised 390–405 tok/s" |
 
 ## Tokspur's advertised 390–405 tok/s
@@ -105,8 +106,9 @@ leaves the output distribution unchanged.
 | Splash vs llama.cpp (any pairing, Q8 or Q4_K) | 0/7, first difference at about character 75 (median) |
 
 What the data supports:
-- The quality suite is the measurable check on output quality. On the 8-bit engines it shows no meaningful loss from
-  speculation:
+- The quality suite is the measurable check on output quality, but **it does not isolate the effect of
+  speculation**: quality was run only on speculative configurations, with no non-speculative baseline on the same
+  weights. What it shows is that the speculative 8-bit configurations reach the top public score observed here:
   - llama.cpp + MTP: 97.0% public.
   - Splash + DFlash2: 97.0% public.
   - oMLX + DFlash2: 97.0% public.
@@ -130,8 +132,8 @@ The three failed runs:
 | omlx-mlx4-dflash2 | medium, rep 1 | the agent hit the output limit (33K tokens) and the visible tests did not pass |
 
 What this supports:
-- The two edge-case failures are model solutions that missed a hidden requirement. Neither shows an engine fault
-  (no tool errors, no truncation).
+- The two edge-case failures are model solutions that missed a hidden requirement. Neither run shows signs of an
+  engine fault (no tool errors, no truncation).
 - **11/12 and 12/12 are not statistically distinguishable at n = 12** (Fisher exact p = 1.0; Wilson 95% intervals
   64.6–98.5% and 75.7–100%).
 - **That is not evidence that they are equally reliable.** Ruling out a gap of even 10 percentage points would need
@@ -141,11 +143,13 @@ What this supports:
 
 Sample sizes:
 - **Public set:** 132 graded items per engine (66 tasks × 2 repetitions), T 1.0, reasoning low.
-- **Private (core) set:** 90 items. Unpublished tasks; aggregate scores only.
+- **Private set:** 90 items. The tasks are unpublished. Only aggregate pass rates are reported, so these scores
+  **cannot be reproduced or audited from this repository**. Treat them as supplementary; every conclusion here rests
+  on the public set.
 
 Wilson 95% intervals:
 
-| Config | Weights | Public | 95% CI | Core | 95% CI |
+| Config | Weights | Public (reproducible) | 95% CI | Private (aggregate only) | 95% CI |
 |---|---|---|---|---|---|
 | splash-incoai | UD-Q8_K_XL | 97.0% | 92.5–98.8 | 98.9% | 94.0–99.8 |
 | omlx-oq8e-dflash2 | oQ8e | 97.0% | 92.5–98.8 | 96.7% | 90.7–98.9 |
@@ -172,12 +176,14 @@ Notes:
 - **Loop flags.** The loop detector flags 1–5 items per engine. Most flags are long Python outputs (repetitive test
   code), not degenerate loops.
 
-## Production recommendation
+## Recommendation for this setup
 
-**Keep Splash 1.8.0 + incoai DFlash2 on UD-Q8_K_XL with int8 KV.** This is the current configuration; no change is
-needed. Why:
-- Fastest engine on the production weights: 178.6 tok/s, 1.70× llama.cpp + MTP.
-- Highest quality tier: public 97.0%, core 98.9%.
+The author runs a single-user Qwen4 server on this Mac and requires 8-bit weights. For that use, the recommendation is
+to **keep Splash 1.8.0 + incoai DFlash2 on UD-Q8_K_XL with int8 KV**, the configuration already in use. Other
+priorities (more speed, less memory, 4-bit weights, many concurrent users) could lead to a different choice. Why:
+- Fastest engine measured on these weights: median 178.6 tok/s, 1.70× llama.cpp + MTP.
+- Top public quality score observed (97.0%, shared with oMLX oQ8e and llama.cpp + MTP). Its 95% interval overlaps
+  those of most other engines, so this is not a demonstrated quality advantage.
 - Configured for a 1,048,576-token context window (`--max-context 1048576`). This study **tested prompts only up to
   ~125K tokens**, so quality, speed and memory beyond that are untested here.
 - Already integrated with the author's existing tools, and needs no new weights.
@@ -185,18 +191,20 @@ needed. Why:
 
 Alternatives, and why they do not replace it:
 - **oMLX oQ8e + DFlash2.**
-  - For: equal public quality, faster prefill, and 12/12 agentic (vs Splash Q8's 11/12, a difference this study cannot
+  - For: the same public score (97.0%), faster prefill, and 12/12 agentic (vs Splash Q8's 11/12, a difference this study cannot
     resolve).
-  - Against: 4.9% slower decode, more memory (67.5 vs 48.8 GB at short prompts, 75.1 vs 57.0 GB at 125K, system-wide
+  - Against: 4.9% slower median decode (a small gap relative to the per-request spread), more memory (67.5 vs 48.8 GB at short prompts, 75.1 vs 57.0 GB at 125K, system-wide
     wired), a different weight file and a Python runtime stack.
   - Verdict: the credible second choice.
 - **Splash on Q4_K.**
   - For: +40% decode, 12/12 agentic, fastest agent wall time, 32.6 GB wired at short prompts (41.5 GB at 125K).
-  - Against: −6.1 percentage points on public quality.
-  - Verdict: a candidate only if speed ever outranks quality. The production preference for Q8 stands.
-- **Engines that are not production-ready on this Mac:**
+  - Against: public score 6.1 points lower (90.9% vs 97.0%). The 95% intervals overlap, so the size of the gap is
+    uncertain.
+  - Verdict: a candidate only if speed outranks quality. The author's preference for 8-bit weights stands.
+- **Engines not suited to replace it on this Mac, for the reasons stated:**
   - mometal: single lane, 4-bit only.
-  - Tokspur: Q4_K/Q5_K only, slow prefill, `store` incompatibility, tool calls not delivered.
+  - Tokspur 0.8.0: Q4_K/Q5_K only, slow prefill, rejects the OpenAI `store` field, and dropped truncated tool calls in
+    3 decode runs.
   - uzu: does not start with local files.
   - DankAttn: its documentation calls M5 Max "untested". It ran correctly here, but scored 90.9% public.
 
@@ -228,7 +236,7 @@ Alternatives, and why they do not replace it:
   - Strata: Qwen4 runs on CUDA/HIP only.
   - Gufo: AMD only.
   - Quasar: no public engine found.
-  - Warpgrid: not prioritised (its own M5 Max figure is 78.7 tok/s lossless).
+  - Warpgrid: not prioritised (its own M5 Max figure is 78.7 tok/s in its "lossless" mode).
   - Details: [`../../docs/qualification.md`](../../docs/qualification.md).
 - **Track A llama.cpp DFlash2** is slower than llama.cpp + MTP: 75–77 vs 105 tok/s, acceptance 0.22–0.24 vs 0.69.
 
@@ -249,7 +257,7 @@ What is measured:
 | tokspur-q4k-speed | Q4_K | 34.4 | 34.4 | 0.0 |
 | mometal-mlx4-dflash2 | MLX 4-bit | 34.2 | 36.9 | +2.7 |
 | omlx-mlx4-dflash2 | MLX 4-bit | 41.6 | 49.0 | +7.4 |
-| **splash-incoai (production)** | UD-Q8_K_XL | **48.8** | **57.0** | +8.2 |
+| **splash-incoai (recommended)** | UD-Q8_K_XL | **48.8** | **57.0** | +8.2 |
 | llama-up-mtp | UD-Q8_K_XL | 54.2 | 54.2 | 0.0 |
 | dankattn-prime | Prime (8-bit) | 56.9 | 58.2 | +1.2 |
 | mtplx-oq | MTPLX OQ (8-bit) | 53.4 | 82.7 | +29.3 |
@@ -285,9 +293,15 @@ How to read it:
 - Agentic: 12 runs per configuration. 11/12 vs 12/12 is not statistically distinguishable (Fisher exact p = 1.0), and
   that is not evidence that the configurations are equally reliable.
 - The quality-adjusted ranking is an experimental heuristic (see "Quality").
+- Speed differences of a few percent were not tested for significance. Decode medians pool 7 content categories, and
+  per-request rates span a wide range (e.g. Splash Q8 125–235, oMLX oQ8e 130–197 tok/s). So gaps like 178.6 vs 169.9
+  tok/s are small relative to that spread.
+- Quality was measured only on speculative configurations; the effect of speculation on quality is not isolated.
+- Private-set quality scores are aggregate-only and cannot be reproduced or audited from this repository. All
+  conclusions rest on the public set.
 - "Peak wired" is system-wide wired memory: an upper bound on the engine's own footprint. It is compared only at
   matched depth (see "Memory").
-- The Splash results use int8 KV, as in production. The bf16 KV variant is within 3% on decode.
+- The Splash results use int8 KV, as in the author's server. The bf16 KV variant is within 3% on decode.
 - DankAttn: all served weight hashes match the publisher's Hugging Face LFS hashes
   (`qualification/dankattn-prime-hashes.json`). Its served model id `qwen38-flash-next` is a naming fallback in its
   server code, not a different model: the manifest gives `qwen4_moe`, 40 layers, hidden size 2048, 256 experts with 8 active.

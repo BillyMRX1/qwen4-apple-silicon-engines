@@ -19,8 +19,9 @@ git status --short results charts                # the tables and CSVs should be
 Run these from the repository root. They read `results/<date>/raw/*.jsonl`, and **nothing else in `results/`**.
 
 Two parts of the published output cannot be regenerated from this repository:
-- **Private "core" quality scores.** They come from an unpublished task set kept outside Git (`private/`). Without
-  it, the `core pass` columns are empty, and everything else regenerates the same.
+- **Private-set quality scores.** They come from an unpublished task set kept outside Git (`private/`). Without it,
+  the `private pass` columns are empty, and everything else regenerates the same. These scores are aggregate-only and
+  supplementary; the public set is the reproducible quality measure.
 - **`REPORT.md`.** It is written by hand from these tables. Every number in it can be traced to a table or a raw
   record.
 
